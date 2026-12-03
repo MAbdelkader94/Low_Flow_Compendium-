@@ -1,0 +1,141 @@
+﻿table,column,unit,definition
+RIFFLE_L1_impacts.csv,impact_id,,Identifier of the report in the NDMC Drought Impact Reporter.
+RIFFLE_L1_impacts.csv,start_date,date,Start date of the impact as filed.
+RIFFLE_L1_impacts.csv,end_date,date,End date of the impact.
+RIFFLE_L1_impacts.csv,end_date_known,,"reported: the end date was filed with the report; estimated: it was not, and end_date is a placeholder."
+RIFFLE_L1_impacts.csv,post_date,date,Date the report was posted.
+RIFFLE_L1_impacts.csv,year,,Year of start_date.
+RIFFLE_L1_impacts.csv,month,,Month of start_date.
+RIFFLE_L1_impacts.csv,tier,,"1 river and streamflow; 2 lake, reservoir or estuary only. Tier 3 (groundwater only) is not in the catalogue."
+RIFFLE_L1_impacts.csv,domain,,"Water bodies the text is about: river, lake_reservoir, estuary, groundwater, joined by semicolons."
+RIFFLE_L1_impacts.csv,report_confidence,,"Confidence that the report is about a water body: high (two or more impact types and a water body), medium (two impact types or a named water body), low."
+RIFFLE_L1_impacts.csv,classes,,"Impact types matched in the text (engine/lowflow_filter.py), joined by semicolons: streamflow_terms, river_low, dry_streams, navigation, hydropower, instream_ecology, river_recreation, water_rights_diversions, water_supply_surface, lake_reservoir_levels, groundwater_springs."
+RIFFLE_L1_impacts.csv,sectors,,"Impact categories of the Drought Impact Reporter, joined by semicolons."
+RIFFLE_L1_impacts.csv,agriculture,0/1,Report filed under the category Agriculture.
+RIFFLE_L1_impacts.csv,business_industry,0/1,Report filed under the category Business and industry.
+RIFFLE_L1_impacts.csv,energy,0/1,Report filed under the category Energy.
+RIFFLE_L1_impacts.csv,fire,0/1,Report filed under the category Fire.
+RIFFLE_L1_impacts.csv,plants_wildlife,0/1,Report filed under the category Plants and wildlife.
+RIFFLE_L1_impacts.csv,relief_response_restrictions,0/1,"Report filed under the category Relief, response and restrictions."
+RIFFLE_L1_impacts.csv,society_public_health,0/1,Report filed under the category Society and public health.
+RIFFLE_L1_impacts.csv,tourism_recreation,0/1,Report filed under the category Tourism and recreation.
+RIFFLE_L1_impacts.csv,water_supply_quality,0/1,Report filed under the category Water supply and quality.
+RIFFLE_L1_impacts.csv,title,,"Title of the report, markup removed."
+RIFFLE_L1_impacts.csv,states,,"States of the reported places, postal codes joined by semicolons."
+RIFFLE_L1_impacts.csv,levels,,"Kinds of place filed with the report: City, County, State."
+RIFFLE_L1_impacts.csv,n_counties,,Number of counties filed with the report.
+RIFFLE_L1_impacts.csv,n_cities,,Number of cities filed with the report.
+RIFFLE_L1_impacts.csv,county_fips_list,,"FIPS codes of the counties, joined by semicolons."
+RIFFLE_L1_impacts.csv,city_list,,"Names of the cities, joined by semicolons."
+RIFFLE_L1_impacts.csv,waterbodies,,"Rivers, creeks, lakes and reservoirs named in the text, joined by semicolons."
+RIFFLE_L1_impacts.csv,flow_cfs_text,,"Flow values quoted in the text, as written."
+RIFFLE_L1_impacts.csv,percent_of_normal_text,,Percent-of-normal statements quoted in the text.
+RIFFLE_L1_impacts.csv,stage_text,,River stage or lake level statements quoted in the text.
+RIFFLE_L1_impacts.csv,record_low_text,,Record-low statements quoted in the text.
+RIFFLE_L1_impacts.csv,lowest_since_year,,Year named in a 'lowest since' statement.
+RIFFLE_L1_impacts.csv,usdm_level,,"U.S. Drought Monitor level of the reported area in the week of start_date: the highest class that, with all worse classes, covers at least half of the area. not dry (the Drought Monitor class None), D0, D1, D2, D3, D4; empty before the first map (4 January 2000)."
+RIFFLE_L1_impacts.csv,usdm_max_level,,Highest class covering at least 10 percent of the reported area in that week.
+RIFFLE_L1_impacts.csv,usdm_dsci,0-500,Drought Severity and Coverage Index of the reported area in that week.
+RIFFLE_L1_impacts.csv,usdm_basis,,Area the level was computed over: counties (the counties of the report) or states (statewide reports).
+RIFFLE_L1_impacts.csv,best_link,,"Strongest link class of the report to any gage, A to F; empty when the report is linked to no gage."
+RIFFLE_L1_impacts.csv,n_gages,,Number of gages the report is linked to.
+RIFFLE_L1_impacts.csv,n_episodes,,Number of basin episodes the report belongs to.
+RIFFLE_L1_impacts.csv,description,,Text of the report.
+RIFFLE_L1_impacts.csv,report_sources,,Sources cited by the report.
+RIFFLE_L2_links.csv,impact_id,,Report (Level 1).
+RIFFLE_L2_links.csv,site_no,,USGS site number of the gage.
+RIFFLE_L2_links.csv,episode_id,,Episode the link belongs to (Level 3).
+RIFFLE_L2_links.csv,start_date,date,Start date of the report.
+RIFFLE_L2_links.csv,link_class,,"A named water body, gage on it or below its dam, inside the reported area; B named, gage near the area; C named water body, statewide report; D no water body named, local report, gage inside the area; E no water body named, regional report, basin inside the area; F the report names a water body no gage could be found on, the gage is a proxy on another stream of the same area."
+RIFFLE_L2_links.csv,relation,,"Position of the gage: within (inside the reported counties or next to the reported city), downstream or upstream of the reported area, statewide, basin inside area; below the named lake or reservoir when the report names a lake and the gage is the first one below its dam or outlet (engine/reference/reservoir_gages.csv), in which case link_class gives the position: A inside the reported area, B within 150 km of it, C statewide report."
+RIFFLE_L2_links.csv,matched_name,,"Water body named in the report that the link rests on: a river whose name is the stream of the gage, a lake that the station name places the gage on or at the outlet of, a lake or reservoir of the crosswalk, or both, separated by a semicolon, when the report names the river and the lake; empty for classes D, E and F."
+RIFFLE_L2_links.csv,waterbody_id,,"For a link through the lake and reservoir crosswalk, the dam (NID and its identifier in the National Inventory of Dams) or the lake with no dam (GNIS and its identifier in the Geographic Names Information System, or NHD and the permanent identifier of the NHD waterbody where it has none) the link goes through: the key of engine/reference/reservoir_gages.csv, which holds the source and the distance from the dam to the gage. Empty for every other link. Flow at these gages is regulated."
+RIFFLE_L2_links.csv,dist_km,km,Distance from the gage to the reported counties or city; 0 when inside.
+RIFFLE_L2_links.csv,basin_frac,0-1,Share of the basin area inside the reported counties.
+RIFFLE_L2_links.csv,impact_frac,0-1,Share of the reported counties' area inside the basin.
+RIFFLE_L2_links.csv,n_counties,,Number of counties filed with the report.
+RIFFLE_L2_links.csv,n_cities_in_basin,,Number of reported cities that lie inside the basin.
+RIFFLE_L2_links.csv,flow_cfs_report,cfs,"USGS daily mean flow on start_date (nearest day with data, at most 3 days away)."
+RIFFLE_L2_links.csv,pct7_report,0-100,On start_date (same rule): percentile of the 7-day mean flow against the same days of the year (plus and minus 15 days) in the reference years.
+RIFFLE_L2_links.csv,pct7_min30,0-100,Lowest such percentile in the 30 days up to start_date.
+RIFFLE_L2_links.csv,flow_level_report,,"Flow level of pct7_min30: not low, F0 (30th percentile or lower), F1 (20th), F2 (10th), F3 (5th), F4 (2nd); empty when the gage has no percentile."
+RIFFLE_L2_links.csv,days_below_p20_prior90,days,Days with the 7-day flow below the 20th percentile in the 90 days up to start_date.
+RIFFLE_L2_links.csv,usdm_basin_label,,"U.S. Drought Monitor level of the basin in the week of start_date. not dry (the Drought Monitor class None), D0, D1, D2, D3, D4; empty before the first map (4 January 2000)."
+RIFFLE_L2_links.csv,dsci_basin_peak30,0-500,Highest Drought Severity and Coverage Index of the basin in the 30 days up to start_date.
+RIFFLE_L2_links.csv,nwm_pct7_report,0-100,"As pct7_report, for the NWM v3.0 retrospective against the model's own climatology. Empty until the extraction is ingested."
+RIFFLE_L2_links.csv,nwm_pct7_min30,0-100,"As pct7_min30, for the NWM v3.0 retrospective."
+RIFFLE_L3_episodes.csv,episode_id,,"<USGS site number>-<date of the first report, YYYYMMDD>."
+RIFFLE_L3_episodes.csv,site_no,,USGS site number of the gage.
+RIFFLE_L3_episodes.csv,station_name,,USGS station name.
+RIFFLE_L3_episodes.csv,state,,State of the gage.
+RIFFLE_L3_episodes.csv,lat,degrees,Latitude of the gage (NAD83).
+RIFFLE_L3_episodes.csv,lon,degrees,Longitude of the gage (NAD83).
+RIFFLE_L3_episodes.csv,basin_km2,km2,Area of the basin boundary.
+RIFFLE_L3_episodes.csv,nwm_feature_id,,Reach of the National Water Model v3.0 the gage is assimilated at.
+RIFFLE_L3_episodes.csv,regulation_class_final,,Flow regulation: Reference (GAGES-II Ref); minimal regulation evidence; Moderately influenced; Regulated (strong evidence).
+RIFFLE_L3_episodes.csv,first_report,date,Start date of the first report of the episode.
+RIFFLE_L3_episodes.csv,last_report,date,Start date of the last report of the episode.
+RIFFLE_L3_episodes.csv,n_reports,,Number of reports in the episode. Reports at one gage belong together when they are 120 days apart or less.
+RIFFLE_L3_episodes.csv,tier,,1 when at least one report is about a river or stream; 2 when all are about lakes and reservoirs.
+RIFFLE_L3_episodes.csv,report_confidence,,"Best confidence among the reports: high, medium, low."
+RIFFLE_L3_episodes.csv,best_link,,"Strongest link class among the reports, A to F."
+RIFFLE_L3_episodes.csv,link_classes,,Link classes present in the episode.
+RIFFLE_L3_episodes.csv,sectors,,"Impact categories of the reports, joined by semicolons."
+RIFFLE_L3_episodes.csv,impact_classes,,"Impact types of the reports, joined by semicolons."
+RIFFLE_L3_episodes.csv,spell_start,date,"Start of the low-flow spell around the reports. A spell is a run of days with the 7-day flow below the 20th percentile (gaps of 14 days or less pooled, at least 14 days long); spells that end no earlier than 90 days before first_report and start no later than 30 days after last_report are taken together. Empty when there is none."
+RIFFLE_L3_episodes.csv,spell_end,date,End of that spell (of the last one when several are taken together).
+RIFFLE_L3_episodes.csv,spell_days_below,days,Days below the 20th percentile within the spell or spells.
+RIFFLE_L3_episodes.csv,spell_min_pct7,0-100,Lowest 7-day flow percentile within the spell.
+RIFFLE_L3_episodes.csv,pct7_first_report,0-100,On first_report: percentile of the 7-day mean flow against the same days of the year (plus and minus 15 days) in the reference years.
+RIFFLE_L3_episodes.csv,pct7_min,0-100,Lowest such percentile between 30 days before first_report and last_report.
+RIFFLE_L3_episodes.csv,flow_level,,"Flow level of pct7_min: not low, F0 (30th percentile or lower), F1 (20th), F2 (10th), F3 (5th), F4 (2nd); empty when the gage has no percentile."
+RIFFLE_L3_episodes.csv,usdm_first_report,,"U.S. Drought Monitor level of the basin in the week of first_report. not dry (the Drought Monitor class None), D0, D1, D2, D3, D4; empty before the first map (4 January 2000)."
+RIFFLE_L3_episodes.csv,usdm_peak,,Worst level of the basin between 30 days before first_report and last_report.
+RIFFLE_L3_episodes.csv,dsci_peak,0-500,Highest Drought Severity and Coverage Index of the basin over the same period; -1 before the first map.
+RIFFLE_L3_episodes.csv,condition,,"low flow and drought (pct7_min at or below 20 and usdm_peak D1 or worse); low flow, no drought; drought, flow not low; neither; no flow record."
+RIFFLE_L3_episodes.csv,window_start,date,"Start of the data window: 180 days before first_report, or 30 days before spell_start when that is earlier."
+RIFFLE_L3_episodes.csv,window_end,date,"End of the data window: 90 days after last_report, or 30 days after spell_end when that is later."
+RIFFLE_L3_episodes.csv,window_days,days,Length of the data window.
+RIFFLE_L3_episodes.csv,usgs_coverage,0-1,Share of the days of the window with a USGS daily flow.
+RIFFLE_L3_episodes.csv,nwm_retro_coverage,0-1,Share of the days of the window inside the NWM v3.0 retrospective (1 February 1979 to 31 January 2023).
+RIFFLE_L3_episodes.csv,nwm_days,days,Days of the window with both USGS and NWM flow. 0 until the extraction is ingested.
+RIFFLE_L3_episodes.csv,nwm_pct7_min,0-100,"As pct7_min, for the NWM v3.0 retrospective against the model's own climatology."
+RIFFLE_L3_episodes.csv,nwm_flow_level,,Flow level of nwm_pct7_min.
+RIFFLE_L3_episodes.csv,nwm_kge_log_window,,"Kling-Gupta efficiency of the NWM daily flow against USGS over the window, on log(flow + 0.01 cfs)."
+RIFFLE_L3_episodes.csv,nwm_bias_pct_window,percent,Bias of the NWM mean flow against USGS over the window.
+RIFFLE_L3_episodes.csv,impact_ids,,"Reports of the episode, joined by semicolons."
+RIFFLE_gages.csv,site_no,,USGS site number.
+RIFFLE_gages.csv,station_name,,USGS station name.
+RIFFLE_gages.csv,state,,State of the gage.
+RIFFLE_gages.csv,huc8,,Eight-digit hydrologic unit of the gage.
+RIFFLE_gages.csv,lat,degrees,Latitude of the gage (NAD83).
+RIFFLE_gages.csv,lon,degrees,Longitude of the gage (NAD83).
+RIFFLE_gages.csv,drain_area_sqkm,km2,Drainage area reported by USGS.
+RIFFLE_gages.csv,basin_area_sqkm_gpkg,km2,Area of the basin boundary in the source file.
+RIFFLE_gages.csv,size_class,,"Very small (<50), Small (50-500), Medium (500-5,000), Large (>5,000) km2."
+RIFFLE_gages.csv,nwm_feature_id,,Reach of the National Water Model v3.0 the gage is assimilated at.
+RIFFLE_gages.csv,stream_order,,Stream order of that reach.
+RIFFLE_gages.csv,nwps_lid,,"National Water Prediction Service location identifier, when the gage is a forecast point."
+RIFFLE_gages.csv,rfc,,River Forecast Center.
+RIFFLE_gages.csv,regulation_class_final,,"Flow regulation class, from GAGES-II, the National Inventory of Dams, USGS peak-flow codes and NWM reservoirs."
+RIFFLE_gages.csv,in_gagesii,,The gage is in GAGES-II.
+RIFFLE_gages.csv,gagesii_class,,Ref or Non-ref in GAGES-II.
+RIFFLE_gages.csv,nid_storage_mm,mm,Dam storage upstream as depth over the basin.
+RIFFLE_gages.csv,nwm_managed_reservoir_upstream,,A reservoir of the National Water Model lies upstream.
+RIFFLE_gages.csv,dv_begin,date,First day of the USGS daily record.
+RIFFLE_gages.csv,dv_end,date,Last day of the USGS daily record when the inventory was made.
+RIFFLE_gages.csv,record_years,years,Length of the daily record.
+RIFFLE_gages.csv,active_2026,,The gage reported daily flow in 2026.
+RIFFLE_gages.csv,stream,,"Stream name read from the station name, used for name matching."
+RIFFLE_gages.csv,county_fips,,County the gage is in.
+RIFFLE_gages.csv,basin_km2,km2,Area of the basin boundary as used in the overlap with counties.
+RIFFLE_gages.csv,flow_status,,"ok: daily flow and percentiles; short record: daily flow, fewer than 10 years, no percentile; no daily record; empty: no report is linked to the gage, flow not fetched."
+RIFFLE_gages.csv,percentile_reference,,basis: 1991 to 2020; record: whole record (the basis holds fewer than 10 years); short: no percentile.
+RIFFLE_gages.csv,reference_years,years,Years of data in the reference.
+RIFFLE_gages.csv,zero_share,0-1,Share of days with zero flow since 1980.
+RIFFLE_gages.csv,nwm_retro_extracted,,The NWM v3.0 retrospective has been ingested for the reach of this gage.
+RIFFLE_gages.csv,n_episodes,,Episodes at the gage.
+RIFFLE_gages.csv,n_reports,,Reports in those episodes.
+RIFFLE_gages.csv,best_link,,Strongest link class at the gage.
+RIFFLE_gages.csv,first_report,date,Earliest report linked to the gage.
+RIFFLE_gages.csv,last_report,date,Latest report linked to the gage.

@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Explore the catalogue - RIFFLE</title>
+<meta name="description" content="Browse river-related drought impact reports linked to gaged basins in the contiguous United States. Filter by date, state, sector, impact type, link evidence, U.S. Drought Monitor level and streamflow percentile, look at the USGS hydrograph of each episode, and download the tables and the streamflow for the basins you pick.">
+<link rel="stylesheet" href="assets/vendor/leaflet.css">
+<link rel="icon" type="image/svg+xml" href="assets/logos/favicon.svg">
+<link rel="stylesheet" href="assets/css/site.css">
+</head>
+<body>
+
+<header class="topbar">
+  <a class="brand" href="index.html">
+    <span class="name">RIF<b>FLE</b></span>
+    <span class="sub"><b>R</b>eported <b>I</b>mpacts and <b>F</b>lows<br><b>F</b>or <b>L</b>ow-flow <b>E</b>valuation</span>
+  </a>
+  <div class="partners">
+    <img src="assets/logos/ciroh.png" alt="CIROH" onerror="this.outerHTML='<span class=p>CIROH</span>'">
+  </div>
+  <nav class="toplinks">
+    <a href="about.html">About and method</a>
+    <a href="https://github.com/MAbdelkader94/Low_Flow_Compendium-" target="_blank" rel="noopener">GitHub</a>
+    <a class="cta" href="explore.html">Explore the catalogue</a>
+  </nav>
+</header>
+
+<div class="wrap">
+  <aside class="rail">
+    <div class="body">
+
+      <div class="railtitle">Low-flow episodes
+        <span class="i" data-tip="An episode is one gaged basin and one cluster of river-related impact reports linked to it (reports closer than 120 days belong together). Each episode carries the low-flow spell observed at the gage around the reports, the U.S. Drought Monitor level of the basin, and a data window that opens 180 days before the first report.">i</span>
+      </div>
+      <p class="intro">
+        Pick the reports that matter to you, see which gaged basins they point to, and take
+        the streamflow for exactly those periods. Every number on this page was computed once
+        from public records; nothing needs to run.
+      </p>
+
+      <div id="nobuild" class="notice" hidden>
+        <b>The catalogue has not been built in this copy of the site.</b><br>
+        Run the scripts in <code>engine/</code> in order (README.md), then reload.
+      </div>
+
+      <div id="filters" hidden>
+
+      <details class="grp" open>
+        <summary>When and where <span class="cnt" id="c-when"></span></summary>
+        <div class="in">
+          <div class="grid2">
+            <div><label class="f">First report from</label><select id="y-from"></select></div>
+            <div><label class="f">to</label><select id="y-to"></select></div>
+          </div>
+          <label class="f">States <span style="color:var(--dim)">(none picked = all)</span></label>
+          <select id="sel-states" multiple size="5"></select>
+          <span class="quick" id="st-clear">Clear state selection</span>
+        </div>
+      </details>
+
+      <details class="grp" open>
+        <summary>What was reported <span class="cnt" id="c-what"></span></summary>
+        <div class="in">
+          <label class="f">Water body
+            <span class="i" data-tip="River and streamflow: the report describes a river, creek or stream (flow, level, dry bed, navigation, fish, intakes, diversions). Lake and reservoir: the report is about a lake, reservoir or estuary only. Reports about groundwater alone are not linked to stream gages.">i</span>
+          </label>
+          <div class="chips" id="ch-tier"></div>
+          <label class="f">Sector <span style="color:var(--dim)">(none picked = all)</span>
+            <span class="i" data-tip="The nine impact categories of the NDMC Drought Impact Reporter. One report can carry several.">i</span>
+          </label>
+          <div class="chips" id="ch-sector"></div>
+          <label class="f">Impact type <span style="color:var(--dim)">(none picked = all)</span>
+            <span class="i" data-tip="What the text of the report describes, from the rule dictionary in engine/lowflow_filter.py: explicit streamflow language, a river described as low, a dry stream, navigation, hydropower, fish and habitat, river recreation, water rights and diversions, surface water supply, lake and reservoir levels, groundwater and springs.">i</span>
+          </label>
+          <div class="chips" id="ch-class"></div>
+          <label class="f">Confidence that the report is about a water body
+            <span class="i" data-tip="High: two or more impact types and a water body mentioned. Medium: two impact types, or a named water body. Low: one impact type and no named water body.">i</span>
+          </label>
+          <div class="chips" id="ch-conf"></div>
+        </div>
+      </details>
+
+      <details class="grp" open>
+        <summary>How the report is tied to the basin <span class="cnt" id="c-link"></span></summary>
+        <div class="in">
+          <label class="f">Link evidence
+            <span class="i" data-tip="A  The report names a river, lake or reservoir. The gage is on that river, or is the first gage below that lake, and sits inside the reported counties or next to the reported city.
+B  Named water body, gage outside the reported area but close: on a named river up to 150 km downstream or 50 km upstream, below a named lake or reservoir up to 150 km either way.
+C  Named water body, statewide report with no county or city.
+D  No water body named. Local report (five counties or fewer, or a city), gage inside the area, at least half of the basin inside the reported counties.
+E  No water body named. Regional report, basin almost entirely inside the reported area. Off by default.
+F  The report names a water body and no gage could be found on it or below it (a lake with no gage near its outlet, a spring, a bay). The gage is on another stream of the same area: a proxy. Off by default.">i</span>
+          </label>
+          <div class="chips" id="ch-link"></div>
+          <label class="f">At least this many reports in the episode <b id="v-nrep">1</b></label>
+          <input type="range" id="f-nrep" min="1" max="10" step="1" value="1">
+        </div>
+      </details>
+
+      <details class="grp" open>
+        <summary>How dry it was <span class="cnt" id="c-dry"></span></summary>
+        <div class="in">
+          <label class="f">U.S. Drought Monitor level of the basin <span style="color:var(--dim)">(none = all)</span>
+            <span class="i" data-tip="The worst weekly level between 30 days before the first report and the last report. The level of a basin is the highest class that, together with all worse classes, covers at least half of its area. D0 is abnormally dry and is not a drought class; D1 is the first drought class.">i</span>
+          </label>
+          <div class="chips" id="ch-usdm"></div>
+          <label class="f">Flow level at the gage <span style="color:var(--dim)">(none = all)</span>
+            <span class="i" data-tip="From the lowest 7-day mean flow between 30 days before the first report and the last report, as a percentile for that time of year (reference 1991 to 2020). The classes are the percentile classes the Drought Monitor itself uses for streamflow: F0 at or below the 30th, F1 20th, F2 10th, F3 5th, F4 2nd.">i</span>
+          </label>
+          <div class="chips" id="ch-flow"></div>
+          <label class="f">Flow against the Drought Monitor
+            <span class="i" data-tip="Low flow means the 7-day flow fell to the 20th percentile or lower for the time of year. Drought means the basin reached D1 or worse. The second option is the case the Drought Monitor alone would miss: a river-related impact was reported and the river was low, with no drought class on the map.">i</span>
+          </label>
+          <select id="sel-cond">
+            <option value="-1" selected>Any</option>
+            <option value="1">Low flow and drought (D1 or worse)</option>
+            <option value="2">Low flow, no drought on the map (not dry or D0)</option>
+            <option value="3">Drought on the map, flow not low</option>
+            <option value="4">Neither</option>
+            <option value="0">No flow record at the gage</option>
+          </select>
+        </div>
+      </details>
+
+      <details class="grp">
+        <summary>Which basins <span class="cnt" id="c-basin"></span></summary>
+        <div class="in">
+          <label class="f">Drainage area <span style="color:var(--dim)">(none = all)</span></label>
+          <div class="chips" id="ch-size"></div>
+          <label class="f">Flow regulation <span style="color:var(--dim)">(none = all)</span>
+            <span class="i" data-tip="From GAGES-II, the National Inventory of Dams, USGS peak-flow regulation codes and the reservoirs upstream in the National Water Model: reference, minimal evidence of regulation, moderately influenced, regulated.">i</span>
+          </label>
+          <div class="chips" id="ch-reg"></div>
+          <label class="chk"><input type="checkbox" id="f-retro"> Whole data window inside the NWM v3.0 retrospective (February 1979 to January 2023)</label>
+          <label class="chk"><input type="checkbox" id="f-cov"> USGS daily flow for at least 90 percent of the window</label>
+        </div>
+      </details>
+
+      <label class="f" style="margin-top:14px">Sort episodes by</label>
+      <select id="sel-sort">
+        <option value="nrep" selected>Most reports</option>
+        <option value="date">Most recent</option>
+        <option value="pmin">Lowest flow percentile</option>
+        <option value="spell">Longest low-flow spell</option>
+        <option value="usdm">Worst Drought Monitor level</option>
+        <option value="km2">Largest basin</option>
+      </select>
+
+      <div class="rescount" id="rescount"></div>
+      <span class="quick" id="reset-all">Reset all filters</span>
+
+      <div class="btnrow">
+        <button class="btn2 gold" id="dl-pack" title="Catalogue tables plus daily streamflow for the matching episodes, as one zip">Download data package</button>
+        <button class="btn2" id="dl-tab" title="Catalogue tables of the matching episodes only">Tables only</button>
+      </div>
+      <div class="notice" id="dl-note" hidden></div>
+
+      <div class="gagebar" id="gagebar"></div>
+      <div class="eplist" id="eplist"></div>
+
+      <div class="detail" id="detail" hidden></div>
+
+      <div class="filternote">
+        Reports come from the NDMC Drought Impact Reporter and follow the news: quiet basins and
+        quiet sectors are under-reported, and a report date can trail the low flow by weeks.
+        A link says that a report can be read at a gage; it does not say that the flow at that gage
+        caused the impact. Sources: National Drought Mitigation Center (impact reports, U.S. Drought
+        Monitor), U.S. Geological Survey (daily streamflow), NOAA National Water Model v3.0
+        retrospective.
+        <br><br>
+        <b>Want all of it at once?</b> The complete tables are in the repository under
+        <a href="https://github.com/MAbdelkader94/Low_Flow_Compendium-/tree/main/catalogue" target="_blank" rel="noopener">catalogue/</a>.
+      </div>
+      </div>
+
+    </div>
+  </aside>
+  <div class="splitter" id="splitter" title="Drag to resize the panel"></div>
+  <div class="maparea" id="maparea">
+    <div id="map"></div>
+    <div class="colorbox" id="colorbox">
+      <div class="t">Colour the gages by</div>
+      <select id="sel-metric">
+        <option value="flow" selected>Lowest flow level of the matching episodes</option>
+        <option value="usdm">Worst Drought Monitor level</option>
+        <option value="count">Number of matching episodes</option>
+        <option value="cond">Low flow with no drought on the map</option>
+      </select>
+    </div>
+    <div class="basebox" id="basebox">
+      <label><input type="radio" name="base" value="dark" checked> Dark map</label>
+      <label><input type="radio" name="base" value="light"> Light map</label>
+      <label><input type="radio" name="base" value="sat"> Satellite</label>
+    </div>
+    <div class="layerbox">
+      <label><input type="checkbox" id="ly-match" checked> Gages with matching episodes</label>
+      <label><input type="checkbox" id="ly-all"> All 8,175 NWM assimilation gages</label>
+      <label><input type="checkbox" id="ly-basin" checked> Basin of the selected gage</label>
+      <label><input type="checkbox" id="ly-place" checked> Where the reports were filed</label>
+    </div>
+    <div class="maplegend" id="maplegend"></div>
+
+    <div class="dock" id="dock">
+      <div class="dockhead">
+        <div class="ttl" id="dock-ttl"></div>
+        <div class="sp"></div>
+        <div class="legend" id="dock-legend"></div>
+        <div class="seg" id="seg-unit"><button data-u="cfs" class="on">cfs</button><button data-u="cms">m&sup3;/s</button></div>
+        <div class="seg" id="seg-view"><button data-v="chart" class="on">Chart</button><button data-v="table">Table</button></div>
+        <button class="dockx" id="dock-x" title="Close">&times;</button>
+      </div>
+      <div class="dockbody" id="dockbody"></div>
+    </div>
+  </div>
+</div>
+
+<script src="assets/vendor/leaflet.js"></script>
+<script src="assets/vendor/jszip.min.js"></script>
+<script src="assets/data/states_geo.js"></script>
+<script src="assets/data/counties_geo.js"></script>
+<script src="assets/data/catalogue.js" onerror="window.RIFFLE_MISSING=true"></script>
+<script src="assets/js/basemaps.js"></script>
+<script src="assets/js/chart.js"></script>
+<script src="assets/js/package.js"></script>
+<script src="assets/js/explore.js"></script>
+</body>
+</html>

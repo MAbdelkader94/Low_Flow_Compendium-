@@ -1,0 +1,9 @@
+# downloads and intermediate tables: rebuilt by engine/ (several GB).
+# The leading slash matters: assets/data/ holds the files the site reads and must be tracked.
+/data/
+
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.claude/
+*.tmp

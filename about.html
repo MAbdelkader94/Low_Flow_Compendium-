@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>About and method - RIFFLE</title>
+<meta name="description" content="How RIFFLE is built: which drought impact reports are kept, how each report is linked to gaged basins, how low flow and drought level are measured for every episode, and how the National Water Model v3.0 retrospective is added.">
+<link rel="icon" type="image/svg+xml" href="assets/logos/favicon.svg">
+<link rel="stylesheet" href="assets/css/site.css">
+</head>
+<body>
+
+<header class="topbar">
+  <a class="brand" href="index.html">
+    <span class="name">RIF<b>FLE</b></span>
+    <span class="sub"><b>R</b>eported <b>I</b>mpacts and <b>F</b>lows<br><b>F</b>or <b>L</b>ow-flow <b>E</b>valuation</span>
+  </a>
+  <div class="partners">
+    <img src="assets/logos/ciroh.png" alt="CIROH" onerror="this.outerHTML='<span class=p>CIROH</span>'">
+  </div>
+  <nav class="toplinks">
+    <a href="about.html">About and method</a>
+    <a href="https://github.com/MAbdelkader94/Low_Flow_Compendium-" target="_blank" rel="noopener">GitHub</a>
+    <a class="cta" href="explore.html">Explore the catalogue</a>
+  </nav>
+</header>
+
+<main class="page">
+  <h1>About <b>RIFFLE</b></h1>
+  <div class="sub">A catalogue of low-flow impact episodes at gaged basins of the contiguous United States, built to test
+  streamflow models and drought indicators against what people reported.</div>
+
+  <div class="section">
+    <h2>The idea</h2>
+    <p>
+      Flood catalogues pair reported damage with river records: HANZE lists historical floods in Europe with
+      their dates, regions and losses, and TORRENT organises flood episodes, gauges and watersheds in three
+      linked levels. Low flow has had no such catalogue. Drought impact databases exist, but most entries
+      describe crops, pasture, fire or wells, and none of them says at which stream gage a reported impact
+      can be checked.
+    </p>
+    <p>
+      RIFFLE fills that gap with three rules. Keep a report only when its text is about a river, stream, lake
+      or reservoir. Attach it to gaged basins with an explicit, graded statement of evidence. Measure the
+      flow and the drought level independently of the report, so that the report can be used as a test and
+      not as a label.
+    </p>
+  </div>
+
+  <div class="section">
+    <h2>Sources</h2>
+    <table class="data">
+      <tr><th>What</th><th>Source</th><th>Used for</th></tr>
+      <tr><td><b>Impact reports</b></td><td>National Drought Mitigation Center, Drought Impact Reporter</td><td>Level 1: text, dates, sectors, counties, cities</td></tr>
+      <tr><td><b>Basins and gages</b></td><td>The <span data-m="n_gages_all">8,175</span> USGS gages assimilated by the National Water Model v3.0, with their basin boundaries</td><td>The set of basins the method is applied to</td></tr>
+      <tr><td><b>Observed flow</b></td><td>USGS National Water Information System, daily mean discharge since <span data-y="cfg.flow.start">1980</span></td><td>7-day flow, percentiles, low-flow spells</td></tr>
+      <tr><td><b>Drought level</b></td><td>U.S. Drought Monitor, weekly county statistics, 2000 to <span data-m="last_map">present</span></td><td>Drought level of each basin and each reported area</td></tr>
+      <tr><td><b>Modelled flow</b></td><td>NOAA National Water Model v3.0 retrospective, hourly, February 1979 to January 2023</td><td>Model flow at the reach of each gage</td></tr>
+      <tr><td><b>Counties</b></td><td>U.S. Census Bureau cartographic boundaries</td><td>Overlap between reported areas and basins</td></tr>
+      <tr><td><b>Lakes and dams</b></td><td>USGS National Hydrography Dataset, waterbody layer (The National Map), and the National Inventory of Dams of the U.S. Army Corps of Engineers</td><td>The gage that records each named lake or reservoir: the first one below its dam</td></tr>
+    </table>
+  </div>
+
+  <div class="section">
+    <h2>Level 1: which reports are kept</h2>
+    <p>
+      Every report of the Drought Impact Reporter is read by a rule dictionary (<code>engine/lowflow_filter.py</code>).
+      A report is kept when its title or description matches at least one of eleven impact types, and it is
+      placed in one of three groups:
+    </p>
+    <table class="data">
+      <tr><th>Group</th><th>The text is about</th><th>In the catalogue</th></tr>
+      <tr><td><b>River and streamflow</b></td><td>a river, creek or stream: stated flow, a low river, a dry bed, navigation, hydropower, fish and habitat, river recreation, water rights and diversions, surface water supply</td><td>yes</td></tr>
+      <tr><td><b>Lake and reservoir</b></td><td>a lake, reservoir or estuary only</td><td>yes, as a separate filter</td></tr>
+      <tr><td><b>Groundwater</b></td><td>wells, aquifers or springs only</td><td>listed in the Level 1 table, not linked to stream gages</td></tr>
+    </table>
+    <p style="margin-top:14px">
+      Confidence is high when two or more impact types and a water body are mentioned, medium with two impact
+      types or a named water body, low otherwise. Reports about crops, pasture, fire or heat with no water
+      body in the text are not in RIFFLE. Of the reports since 2000 that pass the filter,
+      <b><span data-m="n_reports">-</span></b> of <span data-m="n_reports_all">-</span> could be linked to at least one gaged basin.
+    </p>
+  </div>
+
+  <div class="section">
+    <h2>Level 2: linking a report to gaged basins</h2>
+    <p>
+      A report gives places (counties, sometimes a city, sometimes only a state) and often names a water body.
+      A gage gives a point, a basin and the name of its stream. A link is made from three kinds of evidence:
+      the <b>name</b> (the river named in the report is the stream of the gage, or the lake named in the report
+      is the one the gage stands below), the <b>position</b>
+      (the gage sits inside the reported counties or next to the reported city), and the <b>overlap</b>
+      (the share of the basin that lies inside the reported counties).
+    </p>
+    <table class="data">
+      <tr><th>Class</th><th>Evidence</th><th>Links</th></tr>
+      <tr><td><b>A</b></td><td>The report names the water body, the gage is on it (a river) or is the first gage below it (a lake or reservoir), and the gage is inside the reported counties or within <span data-m="cfg.link.near_km">50</span> km of the reported city.</td><td id="lA">-</td></tr>
+      <tr><td><b>B</b></td><td>Named water body, gage outside the reported area but close. River: up to <span data-m="cfg.link.downstream_km">150</span> km when the reported area drains to the gage, up to <span data-m="cfg.link.upstream_km">50</span> km when the gage is upstream. Lake or reservoir: up to <span data-m="cfg.link.reservoir_km">150</span> km in either direction, because a reservoir is usually upstream of the place that reports it.</td><td id="lB">-</td></tr>
+      <tr><td><b>C</b></td><td>Named water body, statewide report with no county or city: every gage on that river in the state, or the gage below that lake.</td><td id="lC">-</td></tr>
+      <tr><td><b>D</b></td><td>The report names no water body: it speaks of the rivers and streams of a place. Local report (<span data-m="cfg.link.local_max_counties">5</span> counties or fewer, or a city), gage inside the area, at least <span data-p="cfg.link.local_min_basin_frac">50</span> percent of the basin inside the reported counties.</td><td id="lD">-</td></tr>
+      <tr><td><b>E</b></td><td>No water body named. Regional report (up to <span data-m="cfg.link.regional_max_counties">40</span> counties), at least <span data-p="cfg.link.regional_min_basin_frac">90</span> percent of the basin inside the reported area. Off by default in the explorer.</td><td id="lE">-</td></tr>
+      <tr><td><b>F</b></td><td>The report names a water body and no gage could be found on it or below it: a lake with no gage near its outlet, a spring, a bay, an aquifer. The gages of the same area (as in D and E) are kept as proxies: they are on other streams than the one reported. Off by default.</td><td id="lF">-</td></tr>
+    </table>
+    <p style="margin-top:14px">
+      <b>Lakes and reservoirs.</b> A station name seldom carries the name of the lake behind the dam: Lake Lanier
+      is recorded at <i>Chattahoochee River at Buford Dam</i>. A crosswalk
+      (<code>engine/reference/reservoir_gages.csv</code>, rebuilt by <code>engine/build_reservoir_gages.py</code>)
+      gives the gage of each named lake or reservoir. The dam comes from the National Inventory of Dams and the
+      outline of the lake from the NHD waterbody layer; the gage is the first one below the dam, on the river the
+      dam closes: the smallest gaged basin that contains the dam, within
+      <span data-m="cfg.reservoir.max_km">100</span> km, accepted when the drainage areas of dam and gage agree or
+      the two carry the same river name, and dropped when another large reservoir lies in between. The table keeps
+      the source, the identifier of the dam or lake and the distance. Lake names repeat, so a lake counts for a
+      report only when it lies in a state the report is tagged to and inside the reported counties or within
+      <span data-m="cfg.link.lake_km">50</span> km of them or of a reported city (measured from the dam, less the
+      reach of the lake); a statewide report, with no county and no city, is exempt. <span data-m="summary.lake_links.reports">-</span>
+      reports are linked this way to <span data-m="summary.lake_links.gages">-</span> gages, through
+      <span data-m="summary.lake_links.water_bodies">-</span> lakes and reservoirs. These links keep the classes A, B
+      and C: the evidence is of the same kind as for a named river (the report names the water body, and the gage is
+      on the water that leaves it). The links table marks them with the relation <i>below the named lake or
+      reservoir</i> and with <code>waterbody_id</code>, the dam or lake the link goes through.
+    </p>
+    <p>
+      A report with a name match keeps only its A, B and C links, so a named river is never diluted by
+      every small basin of the same county. Overlaps come from one table of county by basin intersections
+      (<code>engine/02_prepare_basins.py</code>), which makes the linking of every report to every basin a
+      table join.
+    </p>
+    <div class="note">
+      A link says that a report <b>can be read</b> at a gage. It does not say that the flow at that gage caused
+      the impact. Classes D, E and F rest on geography alone, and in class F the gage is known not to be on the
+      reported water body. A gage below a dam records what the dam releases, not the level of the lake: the
+      regulation class of the gage says so, and it is a filter in the explorer.
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>Low flow at the gage</h2>
+    <p>
+      Everything is built on the <b>7-day mean flow</b> and its <b>percentile for the time of year</b>: the
+      7-day flow of a day is ranked against the 7-day flows of the same calendar day, plus and minus
+      <span data-m="cfg.flow.doy_window">15</span> days, in the reference years
+      <span data-y="cfg.flow.basis.0">1991</span> to <span data-y="cfg.flow.basis.1">2020</span>
+      (the whole record when the reference holds fewer than <span data-m="cfg.flow.min_basis_years">10</span> years;
+      no percentile below that). A percentile of 8 means that only 8 percent of those flows were this low or lower.
+    </p>
+    <table class="data">
+      <tr><th>Flow level</th><th>7-day flow percentile</th><th>Same class in the Drought Monitor's streamflow guidance</th></tr>
+      <tr><td><span class="sw l1"></span> <b>F0</b></td><td>30th or lower</td><td>D0 abnormally dry</td></tr>
+      <tr><td><span class="sw l2"></span> <b>F1</b></td><td>20th or lower</td><td>D1 moderate drought</td></tr>
+      <tr><td><span class="sw l3"></span> <b>F2</b></td><td>10th or lower</td><td>D2 severe drought</td></tr>
+      <tr><td><span class="sw l4"></span> <b>F3</b></td><td>5th or lower</td><td>D3 extreme drought</td></tr>
+      <tr><td><span class="sw l5"></span> <b>F4</b></td><td>2nd or lower</td><td>D4 exceptional drought</td></tr>
+    </table>
+    <p style="margin-top:14px">
+      A <b>low-flow spell</b> is a run of days with the 7-day flow below the
+      <span data-m="cfg.flow.spell_threshold_pct">20</span>th percentile; runs separated by
+      <span data-m="cfg.flow.spell_pool_days">14</span> days or less are pooled, and spells shorter than
+      <span data-m="cfg.flow.spell_min_days">14</span> days are dropped. On streams that are often dry, a zero
+      flow is ranked together with every other zero flow of that time of year, so a dry bed counts as low only
+      where a dry bed is unusual.
+    </p>
+  </div>
+
+  <div class="section">
+    <h2>Drought level of a basin</h2>
+    <p>
+      The weekly county statistics of the U.S. Drought Monitor give the share of each county in every class.
+      They are averaged over the counties of a basin, weighted by the overlap area. The <b>level of the basin</b>
+      for a week is the highest class that, together with all worse classes, covers at least half of the basin.
+      The Drought Severity and Coverage Index (0 to 500) is kept next to it. D0 is abnormally dry and is not a
+      drought class; D1 is the first one.
+    </p>
+  </div>
+
+  <div class="section">
+    <h2>Level 3: episodes</h2>
+    <p>
+      Links at one gage whose reports are <span data-m="cfg.episode.gap_days">120</span> days apart or less form an
+      <b>episode</b>, identified as <code>&lt;USGS site&gt;-&lt;date of the first report&gt;</code>. For each episode the catalogue holds:
+    </p>
+    <ul>
+      <li>the lowest 7-day flow percentile between 30 days before the first report and the last report, and the flow level it falls in;</li>
+      <li>the low-flow spell that overlaps the reports, with its start, end and number of days below the threshold;</li>
+      <li>the Drought Monitor level of the basin at the first report and at its worst over the same period;</li>
+      <li>a <b>data window</b> from <span data-m="cfg.episode.lead_days">180</span> days before the first report (or 30 days before the spell began) to <span data-m="cfg.episode.tail_days">90</span> days after the last report (or 30 days after the spell ended), for which the daily flow is delivered;</li>
+      <li>the <b>condition</b>: low flow and drought, low flow with no drought on the map, drought on the map with flow not low, neither, or no flow record.</li>
+    </ul>
+    <p>
+      The second condition is the reason the two measures are kept apart. A report was filed about a river, the
+      river was below its 20th percentile, and the map showed no drought class over the basin: a filter on
+      D1 or worse would never find these episodes. The third condition is as useful for the opposite reason:
+      it is where regulation, groundwater or a wet tributary held the river up through a drought.
+    </p>
+  </div>
+
+  <div class="section">
+    <h2>National Water Model v3.0</h2>
+    <p>
+      The retrospective run gives hourly streamflow at every reach from February 1979 to January 2023.
+      For every gage of the basin set the hourly flow at its reach is averaged to days in the local standard
+      time of the gage, as USGS does. With that series the catalogue adds, per episode: the modelled daily
+      flow over the data window, the lowest modelled 7-day flow as a percentile of the <b>model's own</b>
+      climatology (same reference years, same method), and the Kling-Gupta efficiency on log flow and the
+      bias against USGS over the window.
+    </p>
+    <div class="note" id="nwmstate">
+      <b>Status: awaiting extraction.</b> Reading the archive at the reach of every gage means reading
+      nearly all of it once, about 290 GB. The code for that is in <code>idas/</code>; it needs a fast network
+      and takes one to two hours. Until its yearly files are placed in <code>data/nwm_retro_v3</code> and the last three
+      engine steps are run again, every modelled field in the catalogue is empty and the explorer says so.
+    </div>
+    <pre>cd idas
+python nwm_retro_v3_extract.py --test     # one month, 40 reaches: checks access, prints a time estimate
+python nwm_retro_v3_extract.py            # full run, one parquet per year, safe to stop and restart
+
+# then, where the site is built
+cd engine
+python 07_flow_metrics.py &amp;&amp; python 08_build_catalogue.py &amp;&amp; python 09_build_site.py</pre>
+  </div>
+
+  <div class="section">
+    <h2>Files</h2>
+    <table class="data">
+      <tr><th>File</th><th>Rows</th><th>Content</th></tr>
+      <tr><td><code>catalogue/RIFFLE_L1_impacts.csv</code></td><td>reports</td><td>Every report that passes the filter since 2000, with text, sectors, impact types, places, Drought Monitor level of the reported area, and the number of gages it is linked to.</td></tr>
+      <tr><td><code>catalogue/RIFFLE_L2_links.csv</code></td><td>report &times; gage</td><td>Link class and the evidence behind it (name match, distance, overlap), flow percentile and Drought Monitor level at the date of the report.</td></tr>
+      <tr><td><code>catalogue/RIFFLE_L3_episodes.csv</code></td><td>episodes</td><td>One row per basin episode: dates, reports, spell, percentiles, flow level, Drought Monitor level, condition, data window, model skill.</td></tr>
+      <tr><td><code>catalogue/RIFFLE_gages.csv</code></td><td>gages</td><td>All gages of the basin set with drainage area, regulation class, reach, record length, and what the catalogue holds for each.</td></tr>
+      <tr><td><code>catalogue/DATA_DICTIONARY.csv</code></td><td>columns</td><td>Every column of the four tables, with its unit and definition.</td></tr>
+    </table>
+    <p style="margin-top:14px">
+      The explorer reads compact copies of the same tables (<code>assets/data</code>) and builds its download
+      packages in the browser. The pipeline that makes all of it is in <code>engine/</code>, ten numbered scripts
+      and one <code>config.yaml</code> that holds every threshold on this page.
+    </p>
+  </div>
+
+  <div class="section">
+    <h2>What to keep in mind</h2>
+    <ul>
+      <li><b>Reports follow the news.</b> Populated places, navigable rivers and well-covered states are over-represented; quiet basins and quiet sectors are missing. The absence of a report is not the absence of an impact.</li>
+      <li><b>Dates are filing dates.</b> A report can trail the low flow by weeks, and many carry no end date. The data window opens well before the first report for that reason.</li>
+      <li><b>Counties are coarse.</b> A report for a county is attached to every basin that qualifies inside it. Use classes A to C when the river itself matters.</li>
+      <li><b>Lakes and reservoirs are read below the dam.</b> A report that names a lake or reservoir is linked to the first gage below it. That gage records what the dam releases, not the level of the lake, and the two can disagree: a reservoir can be drawn down to keep the river running. Lakes with no gage of the basin set within <span data-m="cfg.reservoir.max_km">100</span> km below the dam (Lake Hartwell, Lake McConaughy, Lake Oahe), with a gage that mostly measures another river (Lake Oroville, Wickiup Reservoir), behind another large reservoir (Lake Norman) or with no outlet (Great Salt Lake) stay in class F. Lake Mead is read below Davis Dam, with Lake Mohave in between, and Lake Okeechobee at one of its two outlet canals. Lakes of the same name in one state are told apart by the distance to the reported area, then by size.</li>
+      <li><b>A lake is matched where the report is, and at its own gage.</b> A report filed more than <span data-m="cfg.link.lake_km">50</span> km from the lake it names (a city writing about a distant supply reservoir) is not linked through that lake: at that distance a namesake cannot be told from the lake that is meant. And a gage that only uses a lake to say where it is (<i>Virgin River above Lake Mead near Overton</i>, <i>Cove Creek near Lake Lure</i>) is not a match for a report about that lake: it records a tributary, not the lake or its outlet.</li>
+      <li><b>Regulation.</b> Many reports concern regulated rivers, where flow at the gage reflects releases, and every gage reached through a lake or reservoir is one of them. The regulation class of each gage is a filter; reference gages are a small share.</li>
+      <li><b>Percentiles need a record.</b> Gages with fewer than ten years of daily flow have no percentile and no flow level; their episodes are kept with the condition "no flow record".</li>
+      <li><b>Model skill.</b> The National Water Model does not represent dams and diversions, so its flow at a regulated gage is not expected to match. The Kling-Gupta efficiency on log flow is also unstable where the mean of the log flow is close to zero (streams of about 1 cfs): values far below -1 say more about that than about the model. Read it with the bias and the two percentiles.</li>
+      <li><b>The filter is a dictionary, not a reader.</b> It misses reports that describe a river impact in unusual words and keeps some that mention a river in passing. Confidence and impact type are there to tighten it.</li>
+    </ul>
+  </div>
+
+  <div class="section">
+    <h2>Credit</h2>
+    <p>
+      Impact reports are collected and curated by the National Drought Mitigation Center (University of
+      Nebraska-Lincoln) in the Drought Impact Reporter; the U.S. Drought Monitor is produced jointly by the NDMC,
+      NOAA and USDA. Streamflow is from the U.S. Geological Survey. The National Water Model retrospective is
+      published by NOAA on the Registry of Open Data on AWS. Please cite those sources along with RIFFLE.
+      The design owes its three levels to TORRENT and its catalogue form to HANZE.
+    </p>
+  </div>
+</main>
+
+<footer>
+  <div class="foot">
+    <div>
+      <div class="wordmark">RIF<b>FLE</b></div>
+      <p>Reported Impacts and Flows For Low-flow Evaluation. A project of CIROH, the Cooperative Institute
+      for Research to Operations in Hydrology.</p>
+    </div>
+    <div>
+      <h4>Catalogue</h4>
+      <a href="explore.html">Explore</a>
+      <a href="index.html">Home</a>
+      <a href="https://github.com/MAbdelkader94/Low_Flow_Compendium-/tree/main/catalogue" target="_blank" rel="noopener">Complete tables (csv)</a>
+    </div>
+    <div>
+      <h4>Sources</h4>
+      <a href="https://droughtreporter.unl.edu/" target="_blank" rel="noopener">NDMC Drought Impact Reporter</a>
+      <a href="https://droughtmonitor.unl.edu/" target="_blank" rel="noopener">U.S. Drought Monitor</a>
+      <a href="https://waterdata.usgs.gov/" target="_blank" rel="noopener">USGS Water Data</a>
+      <a href="https://registry.opendata.aws/nwm-archive/" target="_blank" rel="noopener">NOAA NWM retrospective</a>
+    </div>
+  </div>
+  <div class="credits" id="credits">RIFFLE</div>
+</footer>
+
+<script src="assets/data/meta.js" onerror="window.RIFFLE_MISSING=true"></script>
+<script>
+(function(){
+  if(typeof RIFFLE_META==="undefined") return;
+  var M=RIFFLE_META, S=M.summary, n=function(v){ return Number(v||0).toLocaleString("en-US"); };
+  function get(path){ return path.split(".").reduce(function(o,k){ return o==null?o:o[k]; },M); }
+  document.querySelectorAll("[data-m]").forEach(function(e){ var v=get(e.getAttribute("data-m")); if(v!==undefined&&v!==null) e.textContent=typeof v==="number"?n(v):v; });
+  document.querySelectorAll("[data-y]").forEach(function(e){ var v=get(e.getAttribute("data-y")); if(v) e.textContent=String(v).slice(0,4); });
+  document.querySelectorAll("[data-p]").forEach(function(e){ var v=get(e.getAttribute("data-p")); if(v!==undefined&&v!==null) e.textContent=Math.round(v*100); });
+  ["A","B","C","D","E","F"].forEach(function(k){ var e=document.getElementById("l"+k); if(e) e.textContent=n(S.link_class[k]); });
+  document.getElementById("credits").textContent=M.name+" "+M.version+", built "+M.built+".";
+  if(M.nwm.available){
+    var b=document.getElementById("nwmstate"); b.textContent="";
+    var s=document.createElement("b"); s.textContent="Status: in the catalogue."; b.appendChild(s);
+    b.appendChild(document.createTextNode(" The retrospective has been extracted at "+n(M.nwm.n_gages)+" gages. "+n(S.episodes_in_retro)+" episodes lie entirely inside the run."));
+  }
+})();
+</script>
+</body>
+</html>

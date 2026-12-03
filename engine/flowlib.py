@@ -1,0 +1,95 @@
+"""Low-flow metrics shared by the pipeline and by the generated user scripts.
+
+Everything is built on the 7-day mean flow and its percentile against the same time of year (variable threshold
+method): a value of 8 means that in the reference years only 8 percent of the 7-day flows within plus or minus
+doy_window days of this calendar day were this low or lower.
+"""
+import numpy as np
+import pandas as pd
+
+QS = (2, 5, 10, 20, 30, 50)          # percentiles stored as day-of-year thresholds
+# flow level, same percentile classes the U.S. Drought Monitor uses for streamflow
+LEVEL_EDGES = (30, 20, 10, 5, 2)     # F0 <=30, F1 <=20, F2 <=10, F3 <=5, F4 <=2
+
+
+def flow_level(pct):
+    """0 not low, 1 F0, 2 F1, 3 F2, 4 F3, 5 F4; -1 unknown. Scalar or array."""
+    p = np.asarray(pct, dtype=float)
+    out = np.zeros(p.shape, dtype=np.int8)
+    for k, e in enumerate(LEVEL_EDGES, start=1):
+        out[p <= e] = k
+    out[np.isnan(p)] = -1
+    return out if out.ndim else int(out)
+
+
+def doy_percentile(q7, basis, window=15, min_years=10):
+    """Day-of-year percentile of a daily series (pandas Series, DatetimeIndex, daily frequency).
+
+    Returns (pct Series, thresholds array of shape (366, len(QS)), basis label, years in the basis).
+    The reference is `basis` (start, end) when it holds at least min_years of data, else the whole record,
+    else there is no percentile ('short')."""
+    b = q7.loc[basis[0]:basis[1]].dropna()
+    label = "basis"
+    if len(b) < min_years * 365:
+        b = q7.dropna()
+        label = "record"
+        if len(b) < min_years * 365:
+            return pd.Series(np.nan, index=q7.index), np.full((366, len(QS)), np.nan), "short", round(len(b) / 365.25, 1)
+    doy_b = b.index.dayofyear.values
+    vals = b.values
+    doy = q7.index.dayofyear.values
+    v = q7.values
+    out = np.full(len(v), np.nan)
+    thr = np.full((366, len(QS)), np.nan)
+    order = np.argsort(doy_b, kind="stable")
+    doy_s, vals_s = doy_b[order], vals[order]
+    starts = np.searchsorted(doy_s, np.arange(1, 368))            # starts[k-1]:starts[k] holds day k
+    for k in range(1, 367):
+        lo, hi = k - window, k + window
+        parts = [vals_s[starts[max(lo, 1) - 1]:starts[min(hi, 366)]]]
+        if lo < 1:
+            parts.append(vals_s[starts[lo + 366 - 1]:starts[366]])
+        if hi > 366:
+            parts.append(vals_s[starts[0]:starts[hi - 366]])
+        ref = np.sort(np.concatenate(parts))
+        if len(ref) < 30:
+            continue
+        thr[k - 1] = np.percentile(ref, QS)
+        m = (doy == k) & ~np.isnan(v)
+        if m.any():
+            out[m] = np.searchsorted(ref, v[m], side="right") / len(ref) * 100
+    return pd.Series(out, index=q7.index), thr, label, round(len(b) / 365.25, 1)
+
+
+def spells(pct, threshold=20, pool_days=14, min_days=14):
+    """Low-flow spells: runs of pct below threshold, pooled when the gap is pool_days or shorter, kept when
+    min_days or longer. Returns a DataFrame with start, end, days (span), days_below, min_pct."""
+    below = (pct.values < threshold) & ~np.isnan(pct.values)
+    if not below.any():
+        return pd.DataFrame(columns=["start", "end", "days", "days_below", "min_pct"])
+    d = np.diff(np.concatenate([[0], below.astype(np.int8), [0]]))
+    s, e = np.where(d == 1)[0], np.where(d == -1)[0] - 1          # inclusive ends
+    keep_s, keep_e = [s[0]], [e[0]]
+    for a, b in zip(s[1:], e[1:]):
+        if a - keep_e[-1] - 1 <= pool_days:
+            keep_e[-1] = b
+        else:
+            keep_s.append(a); keep_e.append(b)
+    rows = []
+    idx = pct.index
+    pv = pct.values
+    for a, b in zip(keep_s, keep_e):
+        if b - a + 1 >= min_days:
+            seg = pv[a:b + 1]
+            rows.append((idx[a], idx[b], b - a + 1, int(below[a:b + 1].sum()), float(np.nanmin(seg))))
+    return pd.DataFrame(rows, columns=["start", "end", "days", "days_below", "min_pct"])
+
+
+def kge(sim, obs):
+    """Kling-Gupta efficiency (2009) on paired arrays."""
+    m = ~np.isnan(sim) & ~np.isnan(obs)
+    if m.sum() < 30 or np.std(obs[m]) == 0 or np.std(sim[m]) == 0:
+        return np.nan
+    s, o = sim[m], obs[m]
+    r = np.corrcoef(s, o)[0, 1]
+    return float(1 - np.sqrt((r - 1) ** 2 + (s.std() / o.std() - 1) ** 2 + (s.mean() / o.mean() - 1) ** 2))

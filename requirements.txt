@@ -1,0 +1,15 @@
+# engine/ (catalogue pipeline)
+pandas>=2.2
+numpy
+pyarrow
+geopandas>=1.0
+shapely>=2.0
+pyogrio
+pyyaml
+requests
+
+# idas/ and assets/templates/riffle_get_data.py (NWM v3.0 retrospective), only where those are run
+# xarray
+# zarr
+# s3fs
+# dask

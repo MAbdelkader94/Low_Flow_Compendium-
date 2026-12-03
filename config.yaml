@@ -1,0 +1,72 @@
+# RIFFLE configuration. Every script in engine/ reads this file (idas/ stands alone).
+# Paths are relative to the repository root unless absolute. The two input paths can be
+# overridden with an environment variable of the same name in upper case with a
+# RIFFLE_ prefix, for example RIFFLE_BASIN_GPKG. The output roots can be moved with
+# RIFFLE_DATA_DIR, RIFFLE_CATALOGUE_DIR, RIFFLE_SITE_DATA_DIR and RIFFLE_NWM_DIR.
+
+name: RIFFLE
+long_name: Reported Impacts and Flows For Low-flow Evaluation
+version: "0.1"
+
+# ---------------------------------------------------------------- inputs kept outside the repository (too large for GitHub)
+basin_gpkg: ../../Sites/nwm_usgs_assimilation_gages_basin_boundaries_epsg_4269.gpkg
+gage_inventory_source: ../../Sites/derived/site_inventory_nwm_da_gages_conus.csv
+
+# ---------------------------------------------------------------- impact record
+dir_service: https://services5.arcgis.com/0OTVzJS4K09zlixn/arcgis/rest/services/NDMC_DIR_view/FeatureServer/0/query
+record_start: "2000-01-01"      # the weekly U.S. Drought Monitor starts 4 January 2000; earlier reports are kept in the inventory only
+tiers: [1, 2]                   # 1 river and streamflow, 2 lake, reservoir, estuary (3 groundwater is left out of the links)
+
+# ---------------------------------------------------------------- impact to basin links
+link:
+  near_km: 50                   # a city report counts as "at the gage" within this distance
+  downstream_km: 150            # class B: farthest a named-river gage may sit below the reported area
+  upstream_km: 50               # class B: farthest a named-river gage may sit above it (common names repeat within a state)
+  local_max_counties: 5         # class D (and local F): reports tagged to this many counties or fewer
+  local_min_basin_frac: 0.50    # class D (and local F): share of the basin inside the reported counties
+  regional_max_counties: 40     # class E (and regional F): reports tagged to more counties than this are statewide stories and are not linked by area
+  regional_min_basin_frac: 0.90 # class E (and regional F): the basin lies almost entirely inside the reported area
+  min_overlap_km2: 1.0
+  reservoir_km: 150             # classes A and B through the lake and reservoir crosswalk: farthest the gage below the named lake may sit from the reported area, in either direction (a reservoir is usually upstream of the place that reports it)
+  lake_km: 50                   # namesake guard of the crosswalk: a named lake counts only inside the reported counties or within this distance of them or of a reported city (from the dam, less the reach of the lake outline); statewide reports are exempt
+
+# ---------------------------------------------------------------- lake and reservoir crosswalk
+# engine/build_reservoir_gages.py writes engine/reference/reservoir_gages.csv: the gage of the basin set that records
+# each named lake or reservoir. Step 4 reads that table; run the script again only to refresh it.
+reservoir:
+  nid_csv: https://nid.sec.usace.army.mil/api/nation/csv                                          # National Inventory of Dams (USACE)
+  nhd_waterbody_service: https://hydro.nationalmap.gov/arcgis/rest/services/nhd/MapServer/12/query   # NHD waterbodies (USGS, The National Map)
+  nhd_min_km2: 0.1              # named lakes, ponds and reservoirs of the NHD at least this large
+  dam_snap_km: 1.0              # a dam belongs to a water body whose outline is this close
+  max_km: 100                   # farthest the first gage below the dam may be from it (straight line)
+  min_area_ratio: 0.5           # the dam must hold at least this share of the drainage area of the gage
+  min_area_ratio_same_river: 0.25   # this share is enough when the river named in the NID is the stream of the gage
+  min_storage_mm: 5             # guard against ponds: the storage must equal this depth of runoff over the drainage area the NID lists when the river name does not confirm it, and over min_area_ratio_same_river of the gaged basin when the NID lists no usable area
+  max_area_ratio: 2.0           # a larger ratio means the drainage area in the NID cannot be trusted; the river name decides
+  between_storage_frac: 0.5     # dropped when a reservoir with at least this share of its storage lies between the dam and the gage
+  station_name_km: 25           # a gage named after the dam ("below X Dam", "at X Dam") must be this close to it
+  lake_outlet_km: 15            # lake with no dam: the first gage below it must be this close to the shore
+  lake_min_basin_frac: 0.01     # and the lake must cover at least this share of the basin of that gage
+
+# ---------------------------------------------------------------- streamflow
+flow:
+  start: "1980-01-01"           # covers the NWM v3.0 retrospective (Feb 1979 to Jan 2023)
+  basis: ["1991-01-01", "2020-12-31"]   # reference period for the percentiles (WMO 1991 to 2020 normal)
+  min_basis_years: 10
+  doy_window: 15                # plus or minus days for the day-of-year percentile
+  spell_threshold_pct: 20       # 7-day flow below the day-of-year 20th percentile starts a low-flow spell
+  spell_pool_days: 14           # spells closer than this are pooled
+  spell_min_days: 14
+
+# ---------------------------------------------------------------- episodes
+episode:
+  gap_days: 120                 # reports at one basin closer than this belong to one episode
+  lead_days: 180                # data window opens this long before the first report (or the spell start, whichever is earlier)
+  tail_days: 90                 # and closes this long after the last report (or the spell end)
+
+# ---------------------------------------------------------------- National Water Model
+nwm:
+  retro_zarr: s3://noaa-nwm-retrospective-3-0-pds/CONUS/zarr/chrtout.zarr
+  retro_start: "1979-02-01"
+  retro_end: "2023-01-31"
+  extracted_dir: data/nwm_retro_v3     # where the yearly files of idas/nwm_retro_v3_extract.py go; engine/07 ingests them

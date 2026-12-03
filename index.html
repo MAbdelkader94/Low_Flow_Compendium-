@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RIFFLE - Reported Impacts and Flows For Low-flow Evaluation</title>
+<meta name="description" content="RIFFLE is a catalogue of river-related drought impact reports in the contiguous United States, each linked to the gaged basins where it can be read in the streamflow record, with USGS observations, U.S. Drought Monitor levels and National Water Model v3.0 flow for every episode.">
+<link rel="icon" type="image/svg+xml" href="assets/logos/favicon.svg">
+<link rel="stylesheet" href="assets/css/site.css">
+</head>
+<body>
+
+<header class="topbar">
+  <a class="brand" href="index.html">
+    <span class="name">RIF<b>FLE</b></span>
+    <span class="sub"><b>R</b>eported <b>I</b>mpacts and <b>F</b>lows<br><b>F</b>or <b>L</b>ow-flow <b>E</b>valuation</span>
+  </a>
+  <div class="partners">
+    <img src="assets/logos/ciroh.png" alt="CIROH" onerror="this.outerHTML='<span class=p>CIROH</span>'">
+  </div>
+  <nav class="toplinks">
+    <a href="about.html">About and method</a>
+    <a href="https://github.com/MAbdelkader94/Low_Flow_Compendium-" target="_blank" rel="noopener">GitHub</a>
+    <a class="cta" href="explore.html">Explore the catalogue</a>
+  </nav>
+</header>
+
+<section class="hero">
+  <div class="grid"></div>
+  <div class="badge"><span class="dot"></span><span id="badge">Catalogue of low-flow impact episodes, contiguous United States</span></div>
+  <h1>RIF<b>FLE</b></h1>
+  <div class="expand"><b>R</b>eported <b>I</b>mpacts and <b>F</b>lows <b>F</b>or <b>L</b>ow-flow <b>E</b>valuation</div>
+  <div class="lead">
+    When a river runs low, somebody writes it down: a barge that cannot load, a boat ramp that ends in
+    mud, a town told to stop watering lawns, a fish kill, a hydropower plant running at a fraction of
+    its capacity. RIFFLE keeps those reports, and only those, out of a quarter century of drought impact
+    records, ties each one to the gaged basins where it can be read in the streamflow record, and
+    hands you the observed and modelled flow for exactly those periods.
+  </div>
+  <div class="actions">
+    <a class="btn gold" href="explore.html">Explore the catalogue</a>
+    <a class="btn ghost" href="about.html">How it is built</a>
+  </div>
+  <div class="statstrip" id="stats">
+    <div><b id="s-rep">-</b><span>river-related reports linked</span></div>
+    <div><b id="s-bas">-</b><span>gaged basins</span></div>
+    <div><b id="s-epi">-</b><span>basin episodes</span></div>
+    <div><b id="s-miss">-</b><span>low flow with no drought class</span></div>
+    <div><b id="s-yrs">-</b><span>years covered</span></div>
+  </div>
+</section>
+
+<main class="page">
+
+  <div class="section">
+    <h2>Three levels, one key each</h2>
+    <div class="cards">
+      <div class="card">
+        <h3>Level 1 &middot; what was reported</h3>
+        <p>Impact reports from the NDMC Drought Impact Reporter since 2000, kept when the text describes a
+        river, stream, lake or reservoir: low flow, a dry bed, navigation, hydropower, fish and habitat,
+        river recreation, water rights, surface water supply. Each report keeps its date, sectors, impact
+        types, counties, cities and the water bodies it names.</p>
+      </div>
+      <div class="card">
+        <h3>Level 2 &middot; where it can be observed</h3>
+        <p>Every report is linked to the gaged basins it can be read at, with the evidence behind the link
+        graded A to F: from a named river, or a named reservoir read at the first gage below its dam, with the
+        gage inside the reported counties, down to a gage that merely shares a county with a lake that has no
+        gage of its own. You choose how much evidence you ask for.</p>
+      </div>
+      <div class="card">
+        <h3>Level 3 &middot; what can be evaluated</h3>
+        <p>Reports at one gage that fall close together form an episode. Each episode carries the low-flow
+        spell at the gage, the flow percentile for the time of year, the Drought Monitor level of the
+        basin, and a data window with USGS daily flow and the National Water Model v3.0 retrospective.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>Dry on the map, low in the river: not the same thing</h2>
+    <p>
+      A drought class is a statement about a region and a week. A low river is a statement about a
+      cross-section. RIFFLE keeps both for every episode and lets you filter on either, or on the
+      disagreement between them.
+    </p>
+    <table class="data">
+      <tr><th>Episode condition</th><th>Flow at the gage</th><th>Drought Monitor, basin</th><th>Episodes</th></tr>
+      <tr><td><b>Low flow and drought</b></td><td>7-day flow at or below the 20th percentile</td><td>D1 or worse</td><td id="c1">-</td></tr>
+      <tr><td><b>Low flow, no drought on the map</b></td><td>7-day flow at or below the 20th percentile</td><td>not dry or D0</td><td id="c2">-</td></tr>
+      <tr><td><b>Drought on the map, flow not low</b></td><td>above the 20th percentile</td><td>D1 or worse</td><td id="c3">-</td></tr>
+      <tr><td><b>Neither</b></td><td>above the 20th percentile</td><td>not dry or D0</td><td id="c4">-</td></tr>
+      <tr><td><b>No flow record</b></td><td>no usable USGS daily flow in the window</td><td>any</td><td id="c0">-</td></tr>
+    </table>
+    <p style="margin-top:14px">
+      Flow levels F0 to F4 use the streamflow percentile classes of the Drought Monitor itself
+      (30th, 20th, 10th, 5th, 2nd), so a flow level and a drought class can be read side by side.
+    </p>
+  </div>
+
+  <div class="section">
+    <h2>How to use it</h2>
+    <div class="step"><div class="num">1</div><div><h3>Filter</h3><p>By year, state, sector, impact type, link evidence, Drought Monitor level, flow level, basin size and regulation. The map and the list answer at once.</p></div></div>
+    <div class="step"><div class="num">2</div><div><h3>Look</h3><p>Open an episode: the hydrograph shows the daily flow against the low-flow thresholds for the time of year, the dates of the reports, and the Drought Monitor level of the basin week by week. Read the reports themselves next to it.</p></div></div>
+    <div class="step"><div class="num">3</div><div><h3>Take</h3><p>Download the tables of your selection with the daily flow of every basin in it, as one zip made in your browser. A Python script in the package fetches the same from USGS and the NOAA archive for larger selections.</p></div></div>
+  </div>
+
+  <div class="section">
+    <div class="note" id="nwmnote">
+      <b>National Water Model v3.0.</b> The retrospective run (February 1979 to January 2023) is extracted at the
+      reach of every gage with the code in <code>idas/</code>. Until that extraction has been run and ingested,
+      modelled flow shows as awaiting extraction; everything else is complete.
+    </div>
+  </div>
+
+</main>
+
+<footer>
+  <div class="foot">
+    <div>
+      <div class="wordmark">RIF<b>FLE</b></div>
+      <p>Reported Impacts and Flows For Low-flow Evaluation. A project of CIROH, the Cooperative Institute
+      for Research to Operations in Hydrology.</p>
+    </div>
+    <div>
+      <h4>Catalogue</h4>
+      <a href="explore.html">Explore</a>
+      <a href="about.html">About and method</a>
+      <a href="https://github.com/MAbdelkader94/Low_Flow_Compendium-/tree/main/catalogue" target="_blank" rel="noopener">Complete tables (csv)</a>
+    </div>
+    <div>
+      <h4>Sources</h4>
+      <a href="https://droughtreporter.unl.edu/" target="_blank" rel="noopener">NDMC Drought Impact Reporter</a>
+      <a href="https://droughtmonitor.unl.edu/" target="_blank" rel="noopener">U.S. Drought Monitor</a>
+      <a href="https://waterdata.usgs.gov/" target="_blank" rel="noopener">USGS Water Data</a>
+      <a href="https://registry.opendata.aws/nwm-archive/" target="_blank" rel="noopener">NOAA NWM retrospective</a>
+    </div>
+  </div>
+  <div class="credits" id="credits">RIFFLE</div>
+</footer>
+
+<script src="assets/data/meta.js" onerror="window.RIFFLE_MISSING=true"></script>
+<script>
+(function(){
+  if(typeof RIFFLE_META==="undefined") return;
+  var M=RIFFLE_META, S=M.summary, n=function(v){ return Number(v||0).toLocaleString("en-US"); };
+  function put(id,v){ var e=document.getElementById(id); if(e) e.textContent=v; }
+  put("s-rep",n(M.n_reports)); put("s-bas",n(M.n_basins)); put("s-epi",n(M.n_episodes));
+  put("s-miss",n(S.condition["2"])); put("s-yrs",M.years[0]+" to "+M.years[1]);
+  ["0","1","2","3","4"].forEach(function(k){ put("c"+k,n(S.condition[k])); });
+  put("badge","Version "+M.version+" · built "+M.built+" · Drought Monitor through "+M.last_map);
+  put("credits",M.name+" "+M.version+", built "+M.built+". Impact reports: National Drought Mitigation Center. Streamflow: U.S. Geological Survey. Model: NOAA National Water Model v3.0.");
+  if(M.nwm.available){
+    var b=document.getElementById("nwmnote"); b.textContent="";
+    var s=document.createElement("b"); s.textContent="National Water Model v3.0."; b.appendChild(s);
+    b.appendChild(document.createTextNode(" The retrospective run ("+M.nwm.retro_start+" to "+M.nwm.retro_end+") is in the catalogue at "+n(M.nwm.n_gages)+" gages: daily flow, percentile against the model's own climatology, and skill against USGS for every episode inside the run."));
+  }
+})();
+</script>
+</body>
+</html>

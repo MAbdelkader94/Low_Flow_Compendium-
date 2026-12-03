@@ -55,7 +55,7 @@ def one(args):
         both = out.dropna(subset=["q_cfs", "nwm_cfs"])
         stats.update({"nwm": True, "nwm_first": n.first_valid_index(), "nwm_last": n.last_valid_index(),
                       "nwm_kge": fl.kge(both["nwm_cfs"].values, both["q_cfs"].values),
-                      "nwm_kge_log": fl.kge(np.log(both["nwm_cfs"].values + 0.01), np.log(both["q_cfs"].values + 0.01)),
+                      "nwm_kge_inv": fl.kge_inverse(both["nwm_cfs"].values, both["q_cfs"].values),
                       "nwm_bias_pct": float((both["nwm_cfs"].mean() / both["q_cfs"].mean() - 1) * 100) if both["q_cfs"].mean() > 0 else np.nan})
     out.index.name = "date"
     out.reset_index().to_parquet(PCT / f"{site}.parquet", index=False)

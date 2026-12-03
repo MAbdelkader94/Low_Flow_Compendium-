@@ -101,7 +101,8 @@ RIFFLE_L3_episodes.csv,nwm_retro_coverage,0-1,Share of the days of the window in
 RIFFLE_L3_episodes.csv,nwm_days,days,Days of the window with both USGS and NWM flow. 0 until the extraction is ingested.
 RIFFLE_L3_episodes.csv,nwm_pct7_min,0-100,"As pct7_min, for the NWM v3.0 retrospective against the model's own climatology."
 RIFFLE_L3_episodes.csv,nwm_flow_level,,Flow level of nwm_pct7_min.
-RIFFLE_L3_episodes.csv,nwm_kge_log_window,,"Kling-Gupta efficiency of the NWM daily flow against USGS over the window, on log(flow + 0.01 cfs)."
+RIFFLE_L3_episodes.csv,nwm_kge_window,,"Kling-Gupta efficiency (Gupta et al., 2009) of the NWM daily flow against USGS over the window. Empty with fewer than 30 days of both, or when either series is constant."
+RIFFLE_L3_episodes.csv,nwm_kge_inv_window,,"Kling-Gupta efficiency on inverse flow, 1 / (flow + one hundredth of the mean observed flow of the window): the low-flow counterpart of nwm_kge_window (Pushpalatha et al., 2012; Garcia et al., 2017)."
 RIFFLE_L3_episodes.csv,nwm_bias_pct_window,percent,Bias of the NWM mean flow against USGS over the window.
 RIFFLE_L3_episodes.csv,impact_ids,,"Reports of the episode, joined by semicolons."
 RIFFLE_gages.csv,site_no,,USGS site number.

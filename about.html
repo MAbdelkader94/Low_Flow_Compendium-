@@ -201,8 +201,15 @@
       For every gage of the basin set the hourly flow at its reach is averaged to days in the local standard
       time of the gage, as USGS does. With that series the catalogue adds, per episode: the modelled daily
       flow over the data window, the lowest modelled 7-day flow as a percentile of the <b>model's own</b>
-      climatology (same reference years, same method), and the Kling-Gupta efficiency on log flow and the
-      bias against USGS over the window.
+      climatology (same reference years, same method), and the skill against USGS over the window.
+    </p>
+    <p>
+      Skill is given by three numbers. The <b>Kling-Gupta efficiency</b> (Gupta et al., 2009) on the daily flow
+      speaks for the whole range of flow. The same efficiency on <b>inverse flow</b>, 1 / (Q + ε) with ε one
+      hundredth of the mean observed flow of the window, weighs the low flows (Pushpalatha et al., 2012;
+      Garcia et al., 2017). The <b>bias</b> is the ratio of the mean flows. The efficiency on log flow is
+      deliberately not used: its bias term depends on the unit of flow and breaks down where the mean of the
+      logs is near zero (Santos et al., 2018).
     </p>
     <div class="note" id="nwmstate">
       <b>Status: awaiting extraction.</b> Reading the archive at the reach of every gage means reading
@@ -246,7 +253,7 @@ python 07_flow_metrics.py &amp;&amp; python 08_build_catalogue.py &amp;&amp; pyt
       <li><b>A lake is matched where the report is, and at its own gage.</b> A report filed more than <span data-m="cfg.link.lake_km">50</span> km from the lake it names (a city writing about a distant supply reservoir) is not linked through that lake: at that distance a namesake cannot be told from the lake that is meant. And a gage that only uses a lake to say where it is (<i>Virgin River above Lake Mead near Overton</i>, <i>Cove Creek near Lake Lure</i>) is not a match for a report about that lake: it records a tributary, not the lake or its outlet.</li>
       <li><b>Regulation.</b> Many reports concern regulated rivers, where flow at the gage reflects releases, and every gage reached through a lake or reservoir is one of them. The regulation class of each gage is a filter; reference gages are a small share.</li>
       <li><b>Percentiles need a record.</b> Gages with fewer than ten years of daily flow have no percentile and no flow level; their episodes are kept with the condition "no flow record".</li>
-      <li><b>Model skill.</b> The National Water Model does not represent dams and diversions, so its flow at a regulated gage is not expected to match. The Kling-Gupta efficiency on log flow is also unstable where the mean of the log flow is close to zero (streams of about 1 cfs): values far below -1 say more about that than about the model. Read it with the bias and the two percentiles.</li>
+      <li><b>Model skill.</b> The National Water Model does not represent dams and diversions, so its flow at a regulated gage is not expected to match: a steady release against a varying model gives a very low efficiency that says nothing about the model's hydrology. The efficiency on inverse flow is sensitive to the smallest flows of the window; read it with the bias and the two percentiles. Windows are short (months to a few years), so these numbers describe the episode, not the gage.</li>
       <li><b>The filter is a dictionary, not a reader.</b> It misses reports that describe a river impact in unusual words and keeps some that mention a river in passing. Confidence and impact type are there to tighten it.</li>
     </ul>
   </div>
@@ -260,6 +267,13 @@ python 07_flow_metrics.py &amp;&amp; python 08_build_catalogue.py &amp;&amp; pyt
       published by NOAA on the Registry of Open Data on AWS. Please cite those sources along with RIFFLE.
       The design owes its three levels to TORRENT and its catalogue form to HANZE.
     </p>
+    <p><b>References for the skill measures.</b></p>
+    <ul>
+      <li>Gupta, H. V., Kling, H., Yilmaz, K. K., and Martinez, G. F. (2009). Decomposition of the mean squared error and NSE performance criteria: implications for improving hydrological modelling. <i>Journal of Hydrology</i>, 377, 80-91.</li>
+      <li>Pushpalatha, R., Perrin, C., Le Moine, N., and Andr&eacute;assian, V. (2012). A review of efficiency criteria suitable for evaluating low-flow simulations. <i>Journal of Hydrology</i>, 420-421, 171-182.</li>
+      <li>Garcia, F., Folton, N., and Oudin, L. (2017). Which objective function to calibrate rainfall-runoff models for low-flow index simulations? <i>Hydrological Sciences Journal</i>, 62, 1149-1166.</li>
+      <li>Santos, L., Thirel, G., and Perrin, C. (2018). Technical note: Pitfalls in using log-transformed flows within the KGE criterion. <i>Hydrology and Earth System Sciences</i>, 22, 4583-4591.</li>
+    </ul>
   </div>
 </main>
 

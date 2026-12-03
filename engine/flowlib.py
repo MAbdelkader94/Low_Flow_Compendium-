@@ -86,10 +86,36 @@ def spells(pct, threshold=20, pool_days=14, min_days=14):
 
 
 def kge(sim, obs):
-    """Kling-Gupta efficiency (2009) on paired arrays."""
-    m = ~np.isnan(sim) & ~np.isnan(obs)
-    if m.sum() < 30 or np.std(obs[m]) == 0 or np.std(sim[m]) == 0:
+    """Kling-Gupta efficiency (Gupta et al., 2009) on paired arrays. NaN with fewer than 30 pairs, when either
+    series is constant, or when the observed mean is zero."""
+    sim, obs = np.asarray(sim, dtype=float), np.asarray(obs, dtype=float)
+    m = np.isfinite(sim) & np.isfinite(obs)
+    if m.sum() < 30:
         return np.nan
     s, o = sim[m], obs[m]
-    r = np.corrcoef(s, o)[0, 1]
-    return float(1 - np.sqrt((r - 1) ** 2 + (s.std() / o.std() - 1) ** 2 + (s.mean() / o.mean() - 1) ** 2))
+    ss, so, mo = s.std(), o.std(), o.mean()
+    if not (ss > 0 and so > 0) or mo == 0:
+        return np.nan
+    with np.errstate(invalid="ignore", divide="ignore"):
+        r = np.corrcoef(s, o)[0, 1]
+    if not np.isfinite(r):
+        return np.nan
+    return float(1 - np.sqrt((r - 1) ** 2 + (ss / so - 1) ** 2 + (s.mean() / mo - 1) ** 2))
+
+
+def kge_inverse(sim, obs):
+    """Kling-Gupta efficiency on inverse flows, 1 / (q + eps), with eps one hundredth of the mean observed flow
+    (Pushpalatha et al., 2012; Garcia et al., 2017): the low-flow counterpart of kge().
+
+    It replaces the KGE on log flows used at first. On log flows the bias term divides by the mean of the logs, which
+    depends on the unit of flow and blows up when that mean is near zero (Santos et al., 2018); streams of about 1 cfs
+    gave values of minus several thousand. The inverse transform has neither problem: it does not depend on the unit
+    and stays defined for intermittent streams, where eps keeps the zeros finite."""
+    sim, obs = np.asarray(sim, dtype=float), np.asarray(obs, dtype=float)
+    m = np.isfinite(sim) & np.isfinite(obs) & (sim >= 0) & (obs >= 0)
+    if m.sum() < 30:
+        return np.nan
+    eps = obs[m].mean() / 100.0
+    if not eps > 0:
+        return np.nan
+    return kge(1.0 / (sim[m] + eps), 1.0 / (obs[m] + eps))

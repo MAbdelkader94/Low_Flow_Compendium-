@@ -365,7 +365,9 @@
     var sec=h("div","sec","National Water Model v3.0"); box.appendChild(sec);
     var n=e[ek.nwm], nv=h("div","verdict");
     if(n){
-      nv.appendChild(h("b",null,"KGE "+(n[2]===null?"n/a":n[2].toFixed(2))+" on log flow."));
+      var kq=(n.length>5&&n[5]!==null&&n[5]!==undefined)?n[5].toFixed(2):"n/a";
+      nv.appendChild(h("b",null,"KGE "+(n[2]===null?"n/a":n[2].toFixed(2))+" on low flows, "+kq+" on all flows."));
+      nv.title="Kling-Gupta efficiency of the modelled daily flow against USGS over the data window. Low flows: computed on inverse flow, 1/(Q + 1% of the mean observed flow). All flows: computed on the flow itself. 1 is a perfect match.";
       nv.appendChild(document.createTextNode(" Bias "+(n[3]===null?"n/a":(n[3]>0?"+":"")+n[3]+"%")+" over the window ("+num(n[4])+" days). Lowest modelled 7-day flow: "+pp(n[0])+" of the model's own climatology"+(n[1]>=0?", "+LEVEL[n[1]]:"")+"."));
     }else if(e[ek.retro]===0){
       nv.appendChild(h("b",null,"Outside the retrospective."));

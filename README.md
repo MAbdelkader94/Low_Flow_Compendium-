@@ -17,7 +17,7 @@ can a reported low-flow impact be checked?*
 | 2 | `catalogue/RIFFLE_L2_links.csv` | a report linked to a gaged basin, with the evidence behind the link (class A to F) | 33,537 |
 | 3 | `catalogue/RIFFLE_L3_episodes.csv` | a basin episode: one gage and the reports that fall within 120 days of each other | 20,252 |
 | | `catalogue/RIFFLE_gages.csv` | a gage of the basin set (USGS gages assimilated by the NWM v3.0) | 8,175 |
-| | `catalogue/DATA_DICTIONARY.csv` | a column of the tables above | 140 |
+| | `catalogue/DATA_DICTIONARY.csv` | a column of the tables above | 141 |
 
 3,849 of the reports are linked to at least one of 5,351 gaged basins. Every episode carries the lowest 7-day
 flow percentile for the time of year, the low-flow spell around the reports, the Drought Monitor level of the
@@ -96,8 +96,11 @@ entirely inside the run and 1,221 partly; episodes after January 2023 have no mo
 
 - For 15,326 episodes the catalogue gives the lowest modelled 7-day flow as a percentile of the **model's own**
   climatology (same reference years and method as for the observations), and the flow level it falls in.
-- For 13,700 episodes it gives the Kling-Gupta efficiency on log flow and the bias against USGS over the data
-  window.
+- For about 13,700 episodes it gives the skill against USGS over the data window: the Kling-Gupta efficiency
+  on the daily flow, the same efficiency on inverse flow, 1 / (Q + one hundredth of the mean observed flow),
+  which weighs the low flows (Pushpalatha et al., 2012; Garcia et al., 2017), and the bias. The efficiency on
+  log flow is not used: its bias term depends on the unit of flow and breaks down where the mean of the logs
+  is near zero (Santos et al., 2018).
 - The explorer draws the modelled flow next to the observed flow, and the download packages carry both.
 
 The yearly files of the extraction (372 MB) are not tracked. To make them again, read the archive with the
@@ -163,10 +166,10 @@ data/            downloads and intermediate tables (not tracked)
   *Cove Creek near Lake Lure*) is not a match for a report about that lake: it records a tributary, not the
   lake or its outlet.
 - Many linked gages are regulated, and every gage below a dam is. The regulation class is in every table.
-- The model does not know about dams and diversions, so its flow at a regulated gage is not expected to match.
-  The Kling-Gupta efficiency on log flow is also unstable where the mean of the log flow is close to zero
-  (streams of about 1 cfs): values far below -1 say more about that than about the model. Read it with the
-  bias and the two percentiles.
+- The model does not know about dams and diversions, so its flow at a regulated gage is not expected to match:
+  a steady release against a varying model gives a very low efficiency that says nothing about the model's
+  hydrology. The efficiency on inverse flow is sensitive to the smallest flows of the window; read it with the
+  bias and the two percentiles. Windows are short, so these numbers describe the episode, not the gage.
 
 ## Sources
 
@@ -175,5 +178,9 @@ Monitor (NDMC, NOAA, USDA). Streamflow: U.S. Geological Survey, National Water I
 NOAA National Water Model v3.0 retrospective, Registry of Open Data on AWS. County boundaries: U.S. Census
 Bureau. Lakes and dams: U.S. Geological Survey, National Hydrography Dataset (waterbody layer of The National
 Map); U.S. Army Corps of Engineers, National Inventory of Dams. The three-level design follows TORRENT; the catalogue form follows HANZE.
+
+Skill measures: Gupta et al. (2009), *J. Hydrol.* 377, 80-91; Pushpalatha et al. (2012), *J. Hydrol.* 420-421,
+171-182; Garcia et al. (2017), *Hydrol. Sci. J.* 62, 1149-1166; Santos et al. (2018), *Hydrol. Earth Syst. Sci.*
+22, 4583-4591. Full references are on the About page.
 
 A project of CIROH, the Cooperative Institute for Research to Operations in Hydrology.

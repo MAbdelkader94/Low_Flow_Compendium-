@@ -137,7 +137,8 @@ def main():
                 K.append(n)
         nwm = None
         if have_nwm and r.nwm_days > 0:
-            nwm = [num(r.nwm_pct7_min), int(r.nwm_flow_level), num(r.nwm_kge_log_window, 2), num(r.nwm_bias_pct_window, 0), int(r.nwm_days)]
+            nwm = [num(r.nwm_pct7_min), int(r.nwm_flow_level), num(r.nwm_kge_inv_window, 2), num(r.nwm_bias_pct_window, 0), int(r.nwm_days),
+                   num(r.nwm_kge_window, 2)]      # [2] KGE on inverse flow (low flows), [5] KGE on flow
         erow.append([gi[r.site_no], day(r.first_report), day(r.last_report), day(r.window_start), day(r.window_end),
                      day(r.spell_start), day(r.spell_end), int(r.spell_days_below), num(r.pct7_first_report), num(r.pct7_min),
                      int(r.flow_level), int(r.usdm_first_report), int(r.usdm_peak), int(r.dsci_peak), int(r.condition),

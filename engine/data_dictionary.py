@@ -114,7 +114,8 @@ L3 = [
     ("nwm_days", "days", "Days of the window with both USGS and NWM flow. 0 until the extraction is ingested."),
     ("nwm_pct7_min", "0-100", "As pct7_min, for the NWM v3.0 retrospective against the model's own climatology."),
     ("nwm_flow_level", "", "Flow level of nwm_pct7_min."),
-    ("nwm_kge_log_window", "", "Kling-Gupta efficiency of the NWM daily flow against USGS over the window, on log(flow + 0.01 cfs)."),
+    ("nwm_kge_window", "", "Kling-Gupta efficiency (Gupta et al., 2009) of the NWM daily flow against USGS over the window. Empty with fewer than 30 days of both, or when either series is constant."),
+    ("nwm_kge_inv_window", "", "Kling-Gupta efficiency on inverse flow, 1 / (flow + one hundredth of the mean observed flow of the window): the low-flow counterpart of nwm_kge_window (Pushpalatha et al., 2012; Garcia et al., 2017)."),
     ("nwm_bias_pct_window", "percent", "Bias of the NWM mean flow against USGS over the window."),
     ("impact_ids", "", "Reports of the episode, joined by semicolons."),
 ]

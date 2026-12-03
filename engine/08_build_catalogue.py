@@ -144,15 +144,16 @@ def main():
                    "window_start": w0, "window_end": w1, "window_days": ndays, "usgs_coverage": round(cov, 3),
                    "nwm_retro_coverage": round(retro, 3), "impact_ids": ";".join(Lk["impact_id"].astype(str)),
                    "link_of_impact": ";".join(Lk["link_class"]),
-                   "nwm_pct7_min": np.nan, "nwm_flow_level": -1, "nwm_kge_log_window": np.nan, "nwm_bias_pct_window": np.nan,
-                   "nwm_days": 0}
+                   "nwm_pct7_min": np.nan, "nwm_flow_level": -1, "nwm_kge_window": np.nan, "nwm_kge_inv_window": np.nan,
+                   "nwm_bias_pct_window": np.nan, "nwm_days": 0}
             if nq is not None:
-                both = pd.DataFrame({"o": q, "s": nq}).loc[w0:w1].dropna()
+                both = pd.DataFrame({"o": q.loc[w0:w1], "s": nq.loc[w0:w1]}).dropna()
                 row["nwm_pct7_min"] = window_min(npct, t30, last)
                 row["nwm_flow_level"] = int(fl.flow_level(row["nwm_pct7_min"]))
                 row["nwm_days"] = len(both)
                 if len(both) >= 30:
-                    row["nwm_kge_log_window"] = fl.kge(np.log(both["s"].values + 0.01), np.log(both["o"].values + 0.01))
+                    row["nwm_kge_window"] = fl.kge(both["s"].values, both["o"].values)
+                    row["nwm_kge_inv_window"] = fl.kge_inverse(both["s"].values, both["o"].values)
                     row["nwm_bias_pct_window"] = float((both["s"].mean() / both["o"].mean() - 1) * 100) if both["o"].mean() > 0 else np.nan
             ep_rows.append(row)
         if n % 1000 == 0:
@@ -239,11 +240,11 @@ def main():
           "impact_classes", "spell_start", "spell_end", "spell_days_below", "spell_min_pct7", "pct7_first_report", "pct7_min",
           "flow_level_label", "usdm_first_report_label", "usdm_peak_label", "dsci_peak", "condition_label", "window_start",
           "window_end", "window_days", "usgs_coverage", "nwm_retro_coverage", "nwm_days", "nwm_pct7_min", "nwm_flow_level_label",
-          "nwm_kge_log_window", "nwm_bias_pct_window", "impact_ids"]
+          "nwm_kge_window", "nwm_kge_inv_window", "nwm_bias_pct_window", "impact_ids"]
     out = ep[L3].copy()
     for c in ("first_report", "last_report", "spell_start", "spell_end", "window_start", "window_end"):
         out[c] = pd.to_datetime(out[c]).dt.strftime("%Y-%m-%d")
-    for c in ("basin_km2", "spell_min_pct7", "pct7_first_report", "pct7_min", "nwm_pct7_min", "nwm_kge_log_window", "nwm_bias_pct_window"):
+    for c in ("basin_km2", "spell_min_pct7", "pct7_first_report", "pct7_min", "nwm_pct7_min", "nwm_kge_window", "nwm_kge_inv_window", "nwm_bias_pct_window"):
         out[c] = out[c].round(2)
     out = out.rename(columns={"flow_level_label": "flow_level", "usdm_first_report_label": "usdm_first_report",
                               "usdm_peak_label": "usdm_peak", "condition_label": "condition", "nwm_flow_level_label": "nwm_flow_level"})

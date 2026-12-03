@@ -84,13 +84,13 @@ var RPack=(function(){
               iso(e[ek.d0]), iso(e[ek.d1]), L.length/2, c.nm[j], lab(LINK,c.best[j]), iso(e[ek.w0]), iso(e[ek.w1]),
               iso(e[ek.s0]), iso(e[ek.s1]), e[ek.sdays], e[ek.p0], e[ek.pmin], lab(LEVEL,e[ek.flow]),
               lab(USDM,e[ek.u0]), lab(USDM,e[ek.upeak]), e[ek.dsci]<0?"":e[ek.dsci], COND[e[ek.cond]], e[ek.cov], e[ek.retro],
-              n?n[0]:"", n?lab(LEVEL,n[1]):"", n?n[2]:"", n?n[3]:"", ids.join(";"), cls.join(";")];
+              n?n[0]:"", n?lab(LEVEL,n[1]):"", (n&&n.length>5)?n[5]:"", n?n[2]:"", n?n[3]:"", ids.join(";"), cls.join(";")];
     });
     zip.file(root+"episodes.csv",csv(["episode_id","site_no","station_name","state","lat","lon","drainage_km2","regulation","nwm_feature_id",
       "first_report","last_report","n_reports","n_reports_matching_filters","best_link_class","window_start","window_end",
       "lowflow_spell_start","lowflow_spell_end","days_below_p20","pct7_at_first_report","pct7_min","flow_level",
       "usdm_at_first_report","usdm_peak","dsci_peak","condition","usgs_coverage_pct","nwm_retro_coverage_pct",
-      "nwm_pct7_min","nwm_flow_level","nwm_kge_log","nwm_bias_pct","impact_ids","link_classes"],erows));
+      "nwm_pct7_min","nwm_flow_level","nwm_kge","nwm_kge_inverse_flow","nwm_bias_pct","impact_ids","link_classes"],erows));
 
     /* Level 2: links */
     var lrows=[];
@@ -171,6 +171,8 @@ var RPack=(function(){
     L.push("FILES");
     L.push("  episodes.csv    Level 3. One row per basin episode: a gage and a cluster of linked reports (gap of "+M.cfg.episode.gap_days+" days or less).");
     L.push("                  episode_id is <USGS site>-<date of the first report>.");
+    L.push("                  nwm_kge and nwm_kge_inverse_flow are the Kling-Gupta efficiency of the NWM v3.0 daily flow against USGS over");
+    L.push("                  the data window: on the flow itself, and on inverse flow, 1/(Q + 1% of the mean observed flow), which weighs the low flows.");
     L.push("  links.csv       Level 2. One row per report and gage, with the class of evidence behind the link (A strongest, F weakest).");
     L.push("  reports.csv     Level 1. The impact reports, with their text, sectors, impact types, counties and cities.");
     L.push("  gages.csv       The gages of the selection.");

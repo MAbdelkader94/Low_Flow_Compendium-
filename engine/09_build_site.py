@@ -1,6 +1,7 @@
 """Step 9. Files the interface reads (assets/data). Static, no server code.
 
-  catalogue.js        var RIFFLE = {meta, sectors, classes, gages, impacts, episodes}: everything the filters need
+  catalogue.js        var RIFFLE = {meta, sectors, classes, gages, impacts, episodes}: everything the filters need,
+                      with the 7Q10 and 7Q2 of each gage and the lowest 7-day flow of each episode
   gage/<site>.json    fetched on click: daily USGS flow inside the episode windows, day-of-year thresholds, weekly
                       Drought Monitor level of the basin and, once extracted, the NWM v3.0 retrospective
   basin/<site>.json   fetched on click: basin outline (GeoJSON geometry)
@@ -46,6 +47,11 @@ def enc(values):
 
 def num(x, nd=1):
     return None if x is None or (isinstance(x, float) and np.isnan(x)) or pd.isna(x) else round(float(x), nd)
+
+
+def sg(x, n=4):
+    """n significant digits, so that the flows of the smallest streams keep their value."""
+    return None if x is None or pd.isna(x) else float(f"{float(x):.{n}g}")
 
 
 def txt(x):
@@ -106,7 +112,8 @@ def main():
     status = {"ok": 1, "short record": 2}
     grow = [[r.site_no, r.station_name, r.state, round(r.lat, 4), round(r.lon, 4), num(r.basin_km2, 1), REG.get(r.regulation_class_final, 1),
              num(r.record_years, 0), None if pd.isna(r.nwm_feature_id) else int(r.nwm_feature_id), status.get(r.flow_status, 0),
-             int(bool(r.nwm_retro_extracted)), r.huc8 if isinstance(r.huc8, str) else ""]
+             int(bool(r.nwm_retro_extracted)), r.huc8 if isinstance(r.huc8, str) else "",
+             sg(r.q7q10_cfs), sg(r.q7q2_cfs), None if pd.isna(r.nq_years) else int(r.nq_years)]      # 7Q10, 7Q2 (cfs), climatic years behind them
             for r in g.itertuples(index=False)]
 
     # ---------------- impacts (the linked ones; the full inventory is the Level 1 csv)
@@ -142,7 +149,8 @@ def main():
         erow.append([gi[r.site_no], day(r.first_report), day(r.last_report), day(r.window_start), day(r.window_end),
                      day(r.spell_start), day(r.spell_end), int(r.spell_days_below), num(r.pct7_first_report), num(r.pct7_min),
                      int(r.flow_level), int(r.usdm_first_report), int(r.usdm_peak), int(r.dsci_peak), int(r.condition),
-                     int(round(r.usgs_coverage * 100)), int(round(r.nwm_retro_coverage * 100)), L, nwm, K])
+                     int(round(r.usgs_coverage * 100)), int(round(r.nwm_retro_coverage * 100)), L, nwm, K,
+                     sg(r.q7_min_cfs), int(r.reached_7q2), int(r.reached_7q10)])      # lowest 7-day flow (cfs); 1 reached, 0 not, -1 not testable
 
     meta = {"name": CFG["name"], "long_name": CFG["long_name"], "version": CFG["version"],
             "built": pd.Timestamp.today().strftime("%Y-%m-%d"), "epoch": "2000-01-01", "enc": {"lo": LO, "hi": HI},
@@ -157,10 +165,10 @@ def main():
     cat = {"meta": meta,
            "sectors": [[SECTOR_CODE[c], SECTOR_LABEL[c]] for c in CATEGORIES],
            "classes": [[CLASS_CODE[c], CLASS_LABEL[c]] for c in CLASSES],
-           "gages": {"fields": ["site", "name", "state", "lat", "lon", "km2", "reg", "years", "reach", "flow", "nwm", "huc8"], "rows": grow},
+           "gages": {"fields": ["site", "name", "state", "lat", "lon", "km2", "reg", "years", "reach", "flow", "nwm", "huc8", "q10", "q2", "nqy"], "rows": grow},
            "impacts": {"fields": ["id", "day", "tier", "conf", "sectors", "classes", "usdm", "ncounty", "states", "title", "waters"], "rows": irow},
            "episodes": {"fields": ["g", "d0", "d1", "w0", "w1", "s0", "s1", "sdays", "p0", "pmin", "flow", "u0", "upeak", "dsci", "cond",
-                                   "cov", "retro", "links", "nwm", "lake"], "rows": erow}}
+                                   "cov", "retro", "links", "nwm", "lake", "q7", "r2", "r10"], "rows": erow}}
     with open(SITE_DATA / "catalogue.js", "w", encoding="utf-8") as h:
         h.write("var RIFFLE=")
         json.dump(cat, h, separators=(",", ":"), ensure_ascii=False)
@@ -170,6 +178,11 @@ def main():
     # headline numbers for the landing and method pages (small, so those pages do not load the whole catalogue)
     cat_g = g[g["n_episodes"] > 0]
     lk = links[links["waterbody_id"].fillna("") != ""]
+    low = ep["flow_level"] >= 2                     # F1 to F4: 7-day flow at or below the 20th percentile
+    nq = {"gages": int(cat_g["q7q10_cfs"].notna().sum()), "zero10": int((cat_g["q7q10_cfs"] == 0).sum()), "zero2": int((cat_g["q7q2_cfs"] == 0).sum())}
+    for k, c in (("10", "reached_7q10"), ("2", "reached_7q2")):
+        nq.update({"tested" + k: int((ep[c] >= 0).sum()), "reached" + k: int((ep[c] == 1).sum()),
+                   "low_tested" + k: int(((ep[c] >= 0) & low).sum()), "low_reached" + k: int(((ep[c] == 1) & low).sum())})
     summary = {"condition": {str(int(k)): int(v) for k, v in ep["condition"].value_counts().items()},
                "link_class": {str(k): int(v) for k, v in links["link_class"].value_counts().items()},
                "episode_best_link": {str(k): int(v) for k, v in ep["best_link"].value_counts().items()},
@@ -179,7 +192,7 @@ def main():
                "report_tier": {str(int(k)): int(v) for k, v in imp["tier"].value_counts().items()},
                "gages_with_flow": int(cat_g["flow_status"].isin(["ok", "short record"]).sum()),
                "gages_with_percentiles": int((cat_g["flow_status"] == "ok").sum()),
-               "episodes_in_retro": int((ep["nwm_retro_coverage"] >= 0.999).sum())}
+               "episodes_in_retro": int((ep["nwm_retro_coverage"] >= 0.999).sum()), "nq": nq}
     with open(SITE_DATA / "meta.js", "w", encoding="utf-8") as h:
         h.write("var RIFFLE_META=")
         json.dump({**meta, "summary": summary}, h, separators=(",", ":"))

@@ -1,18 +1,24 @@
-/* RIFFLE hydrograph: daily flow of one episode window on a log axis, with the low-flow zones for the time of
-   year, the report dates, and two strips underneath (flow level at the gage, Drought Monitor level of the basin).
+/* RIFFLE hydrograph: daily flow of one episode window on a log axis, with the thresholds the reader switches on
+   (low-flow zones for the time of year; 7Q2 and 7Q10 of the gage as horizontal lines), the report dates, and two
+   strips underneath (flow level at the gage, Drought Monitor level of the basin).
 
    Data contract (assets/data/gage/<site>.json, engine/09_build_site.py):
      u, n   [[startDay, base64], ...]  daily flow segments, USGS and NWM, unsigned 16 bit on a log scale
      thr    base64, 366 x 6 values: day-of-year thresholds of the 7-day flow at percentiles RIFFLE.meta.qs
      usdm   one digit per weekly map (0 none, 1 D0 ... 5 D4), first map on day RIFFLE.meta.week0
-   Days count from 2000-01-01 (UTC). Flows are cubic feet per second. */
+   Days count from 2000-01-01 (UTC). Flows are cubic feet per second.
+
+   draw(box, P, opt): opt.show = {p20, p5, q2, q10} says which thresholds are drawn (default: the two percentile
+   zones); opt.nq = {q2, q10} holds the 7Q2 and 7Q10 of the gage in cfs (catalogue.js, gage fields q2 and q10). */
 "use strict";
 var RChart=(function(){
   var NS="http://www.w3.org/2000/svg", EPOCH=Date.UTC(2000,0,1), DAY=864e5, CMS=0.0283168466;
   var MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
   var LEVEL=["not low","F0","F1","F2","F3","F4"], USDM=["not dry","D0","D1","D2","D3","D4"];
   var RAMP=["#3a4353","#ffff00","#fcd37f","#ffaa00","#e60000","#a31c1c"];
-  var C={grid:"#242c3a",axis:"#2f3949",ink:"#e9edf3",ink2:"#9aa5b3",obs:"#338ced",nwm:"#00a888",gold:"#f2b705",surface:"#141a24"};
+  var C={grid:"#242c3a",axis:"#2f3949",ink:"#e9edf3",ink2:"#9aa5b3",obs:"#338ced",nwm:"#00a888",gold:"#f2b705",surface:"#141a24",q2:"#c9a0ff",q10:"#ff8fc0"};
+  var SHOW={p20:true,p5:true,q2:false,q10:false};
+  function known(v){ return v!==null&&v!==undefined&&!isNaN(v); }
 
   function decode(b64,enc){
     var s=atob(b64), n=s.length>>1, out=new Float64Array(n), span=enc.hi-enc.lo;
@@ -95,12 +101,15 @@ var RChart=(function(){
   function draw(box,P,opt){
     box.innerHTML="";
     var W=Math.max(box.clientWidth,320), H=Math.max(box.clientHeight,180), unit=opt.unit||"cfs", k=unit==="cms"?CMS:1;
-    var m={l:66,r:58,t:16,b:54}, pw=W-m.l-m.r, ph=H-m.t-m.b, n=P.obs.length;
+    var m={l:66,r:72,t:16,b:54}, pw=W-m.l-m.r, ph=H-m.t-m.b, n=P.obs.length;
     var svg=el("svg",{viewBox:"0 0 "+W+" "+H,role:"img","aria-label":opt.label||"Daily streamflow"},box);
-    /* y domain: positive values of both series and of the 5th percentile threshold */
+    var on=opt.show||SHOW, nq=opt.nq||{};       /* on: the thresholds to draw */
+    /* y domain: positive values of both series and of the thresholds that are switched on */
     var lo=Infinity, hi=0, i;
     function see(a){ if(!a) return; for(var j=0;j<a.length;j++){ var v=a[j]; if(v>0){ if(v<lo) lo=v; if(v>hi) hi=v; } } }
-    see(P.obs); see(P.nwm); if(P.hasThr){ see(P.t5); see(P.t20); }
+    see(P.obs); see(P.nwm);
+    if(P.hasThr){ if(on.p5) see(P.t5); if(on.p20) see(P.t20); }
+    if(hi>0){ if(on.q2) see([nq.q2]); if(on.q10) see([nq.q10]); }
     if(!(hi>0)){
       var msg=document.createElement("div"); msg.className="msg";
       msg.textContent="No daily flow at this gage in the window of this episode.";
@@ -155,15 +164,35 @@ var RChart=(function(){
       }
       if(dstr) el("path",{d:dstr,fill:fill,stroke:"none"},svg);
     }
+    var marks=[];                      /* labels in the right margin, one per threshold shown */
     if(P.hasThr){
-      zone(P.t20,"rgba(252,211,127,0.13)"); zone(P.t5,"rgba(230,0,0,0.17)");
-      var y20=Y(P.t20[n-1]), y5=Y(P.t5[n-1]);
-      if(isNaN(y20)) y20=m.t+ph-24; if(isNaN(y5)) y5=m.t+ph-8;
-      if(y5-y20<12) y5=Math.min(y20+12,m.t+ph);
-      text(svg,m.l+pw+5,y20+3.5,"20th pct",{fill:C.ink2,"font-size":"10.5"});
-      text(svg,m.l+pw+5,y5+3.5,"5th pct",{fill:C.ink2,"font-size":"10.5"});
+      if(on.p20){ zone(P.t20,"rgba(252,211,127,0.13)"); marks.push({y:Y(P.t20[n-1]),t:"20th pct",fill:"rgba(252,211,127,0.45)"}); }
+      if(on.p5){ zone(P.t5,"rgba(230,0,0,0.17)"); marks.push({y:Y(P.t5[n-1]),t:"5th pct",fill:"rgba(230,0,0,0.55)"}); }
     }
     el("line",{x1:m.l,x2:m.l+pw,y1:m.t+ph,y2:m.t+ph,stroke:C.axis,"stroke-width":1},svg);
+    /* 7Q2 and 7Q10 of the gage: one value for the whole year, so a horizontal line. A statistic of zero lies on
+       the baseline, where the log axis puts zero flow. */
+    function refline(v,stroke,dash,label){
+      if(!known(v)) return;
+      var y=Y(v);
+      el("line",{x1:m.l,x2:m.l+pw,y1:y,y2:y,stroke:stroke,"stroke-width":1.5,"stroke-dasharray":dash},svg);
+      marks.push({y:y,t:v>0?label:label+" = 0",stroke:stroke,dash:dash});
+    }
+    if(on.q2) refline(nq.q2,C.q2,"7 4","7Q2");
+    if(on.q10) refline(nq.q10,C.q10,"2 3","7Q10");
+    marks.sort(function(a,b){ return a.y-b.y; });
+    for(i=1;i<marks.length;i++){ if(marks[i].y-marks[i-1].y<12) marks[i].y=marks[i-1].y+12; }
+    if(marks.length&&marks[marks.length-1].y>m.t+ph){
+      marks[marks.length-1].y=m.t+ph;
+      for(i=marks.length-2;i>=0;i--){ if(marks[i+1].y-marks[i].y<12) marks[i].y=marks[i+1].y-12; }
+    }
+    /* each label carries the key of its threshold, because close labels are moved apart and no longer sit on their line */
+    marks.forEach(function(k){
+      var x=m.l+pw+4;
+      if(k.fill) el("rect",{x:x,y:k.y-3.5,width:8,height:7,rx:1.5,fill:k.fill},svg);
+      else el("line",{x1:x,x2:x+9,y1:k.y,y2:k.y,stroke:k.stroke,"stroke-width":1.5,"stroke-dasharray":k.dash==="7 4"?"4 2":k.dash},svg);
+      text(svg,x+12,k.y+3.5,k.t,{fill:C.ink2,"font-size":"10.5"});
+    });
 
     /* series */
     function line(arr,stroke,dash){
@@ -227,6 +256,10 @@ var RChart=(function(){
       var dd=document.createElement("div"); dd.className="d"; dd.textContent=fmtDay(d); tip.appendChild(dd);
       tip.appendChild(row("", "USGS observed", fmtQ(P.obs[i],unit)));
       if(P.nwm) tip.appendChild(row("nwm","NWM v3.0", fmtQ(P.nwm[i],unit)));
+      if(P.hasThr&&on.p20) tip.appendChild(row("z20","20th pct, 7-day", fmtQ(P.t20[i],unit)));
+      if(P.hasThr&&on.p5) tip.appendChild(row("z5","5th pct, 7-day", fmtQ(P.t5[i],unit)));
+      if(on.q2&&known(nq.q2)) tip.appendChild(row("q2","7Q2", fmtQ(nq.q2,unit)));
+      if(on.q10&&known(nq.q10)) tip.appendChild(row("q10","7Q10", fmtQ(nq.q10,unit)));
       tip.appendChild(row(null,"Flow level, 7-day", P.lev[i]<0?"unknown":LEVEL[P.lev[i]]));
       tip.appendChild(row(null,"Drought Monitor", P.usdm[i]<0?"no map":USDM[P.usdm[i]]));
       (opt.reports||[]).filter(function(r){ return Math.abs(r.day-d)<=Math.max(2,Math.round(n/260)); }).slice(0,3).forEach(function(r){
@@ -273,5 +306,5 @@ var RChart=(function(){
     w.appendChild(t); box.appendChild(w);
   }
 
-  return {draw:draw,table:table,prepare:prepare,rows:rows,header:header,fmtDay:fmtDay,isoDay:isoDay,fmtQ:fmtQ,LEVEL:LEVEL,USDM:USDM,RAMP:RAMP};
+  return {draw:draw,table:table,prepare:prepare,rows:rows,header:header,fmtDay:fmtDay,isoDay:isoDay,fmtQ:fmtQ,LEVEL:LEVEL,USDM:USDM,RAMP:RAMP,SHOW:SHOW};
 })();

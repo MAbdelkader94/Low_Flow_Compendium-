@@ -20,7 +20,6 @@
   </div>
   <nav class="toplinks">
     <a href="about.html">About and method</a>
-    <a href="https://github.com/MAbdelkader94/Low_Flow_Compendium-" target="_blank" rel="noopener">GitHub</a>
     <a class="cta" href="explore.html">Explore the catalogue</a>
   </nav>
 </header>
@@ -31,11 +30,11 @@
   <h1>RIF<b>FLE</b></h1>
   <div class="expand"><b>R</b>eported <b>I</b>mpacts and <b>F</b>lows <b>F</b>or <b>L</b>ow-flow <b>E</b>valuation</div>
   <div class="lead">
-    When a river runs low, somebody writes it down: a barge that cannot load, a boat ramp that ends in
-    mud, a town told to stop watering lawns, a fish kill, a hydropower plant running at a fraction of
-    its capacity. RIFFLE keeps those reports, and only those, out of a quarter century of drought impact
-    records, ties each one to the gaged basins where it can be read in the streamflow record, and
-    hands you the observed and modelled flow for exactly those periods.
+    RIFFLE is a catalogue of reported low-flow impacts in the contiguous United States: barges that
+    could not load, boat ramps out of the water, water-use restrictions, fish kills, reduced hydropower.
+    The reports come from the NDMC Drought Impact Reporter, 2000 to the present. Each report is linked to
+    the gaged basins where the flow can be checked, and the catalogue gives the observed and modelled
+    daily flow for those periods.
   </div>
   <div class="actions">
     <a class="btn gold" href="explore.html">Explore the catalogue</a>
@@ -53,7 +52,7 @@
 <main class="page">
 
   <div class="section">
-    <h2>Three levels, one key each</h2>
+    <h2>The three levels</h2>
     <div class="cards">
       <div class="card">
         <h3>Level 1 &middot; what was reported</h3>
@@ -64,26 +63,27 @@
       </div>
       <div class="card">
         <h3>Level 2 &middot; where it can be observed</h3>
-        <p>Every report is linked to the gaged basins it can be read at, with the evidence behind the link
-        graded A to F: from a named river, or a named reservoir read at the first gage below its dam, with the
-        gage inside the reported counties, down to a gage that merely shares a county with a lake that has no
-        gage of its own. You choose how much evidence you ask for.</p>
+        <p>Every report is linked to the gaged basins it can be read at, and the evidence behind each link
+        is graded A to F. Class A is a named river, or a named reservoir read at the first gage below its dam,
+        with the gage inside the reported counties. Class F is a gage in the same area as a named lake that
+        has no gage. The explorer filters on these classes.</p>
       </div>
       <div class="card">
         <h3>Level 3 &middot; what can be evaluated</h3>
         <p>Reports at one gage that fall close together form an episode. Each episode carries the low-flow
-        spell at the gage, the flow percentile for the time of year, the Drought Monitor level of the
-        basin, and a data window with USGS daily flow and the National Water Model v3.0 retrospective.</p>
+        spell at the gage, the flow percentile for the time of year, the lowest 7-day flow against the 7Q2
+        and 7Q10 of the gage, the Drought Monitor level of the basin, and a data window with USGS daily flow
+        and the National Water Model v3.0 retrospective.</p>
       </div>
     </div>
   </div>
 
   <div class="section">
-    <h2>Dry on the map, low in the river: not the same thing</h2>
+    <h2>Drought level and river flow</h2>
     <p>
-      A drought class is a statement about a region and a week. A low river is a statement about a
-      cross-section. RIFFLE keeps both for every episode and lets you filter on either, or on the
-      disagreement between them.
+      The Drought Monitor class describes a region for one week. The flow describes the river at the
+      gage. The two can disagree, so RIFFLE keeps both for every episode. The explorer filters on
+      either one, or on the episodes where they disagree.
     </p>
     <table class="data">
       <tr><th>Episode condition</th><th>Flow at the gage</th><th>Drought Monitor, basin</th><th>Episodes</th></tr>
@@ -101,9 +101,9 @@
 
   <div class="section">
     <h2>How to use it</h2>
-    <div class="step"><div class="num">1</div><div><h3>Filter</h3><p>By year, state, sector, impact type, link evidence, Drought Monitor level, flow level, basin size and regulation. The map and the list answer at once.</p></div></div>
-    <div class="step"><div class="num">2</div><div><h3>Look</h3><p>Open an episode: the hydrograph shows the daily flow against the low-flow thresholds for the time of year, the dates of the reports, and the Drought Monitor level of the basin week by week. Read the reports themselves next to it.</p></div></div>
-    <div class="step"><div class="num">3</div><div><h3>Take</h3><p>Download the tables of your selection with the daily flow of every basin in it, as one zip made in your browser. A Python script in the package fetches the same from USGS and the NOAA archive for larger selections.</p></div></div>
+    <div class="step"><div class="num">1</div><div><h3>Filter</h3><p>By year, state, sector, impact type, link evidence, Drought Monitor level, flow level, basin size and regulation. The map and the list update with each filter.</p></div></div>
+    <div class="step"><div class="num">2</div><div><h3>View</h3><p>Open an episode: the hydrograph shows the daily flow against the low-flow thresholds for the time of year, the dates of the reports, and the Drought Monitor level of the basin week by week. Buttons above the chart switch each threshold on and off, including the 7Q2 and 7Q10 of the gage. The text of the reports is listed next to it.</p></div></div>
+    <div class="step"><div class="num">3</div><div><h3>Download</h3><p>Download the tables of your selection with the daily flow of every basin in it, as one zip made in your browser. A Python script in the package fetches the same from USGS and the NOAA archive for larger selections.</p></div></div>
   </div>
 
   <div class="section">

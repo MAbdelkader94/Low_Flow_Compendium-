@@ -37,7 +37,8 @@
   var LEVEL=["Not low","F0","F1","F2","F3","F4"], USDM=RChart.USDM, RAMP=RChart.RAMP, LINK=RPack.LINK;
 
   var F, V={match:[],nm:new Uint16Array(E.length),best:new Int8Array(E.length),ok:new Uint8Array(I.length),sorted:[],agg:{}};
-  var S={gage:null,ep:null,limit:150,unit:"cfs",view:"chart",P:null,tok:0,opt:null};
+  var S={gage:null,ep:null,limit:150,unit:"cfs",view:"chart",P:null,tok:0,opt:null,
+         thr:{p20:RChart.SHOW.p20,p5:RChart.SHOW.p5,q2:RChart.SHOW.q2,q10:RChart.SHOW.q10}};   /* thresholds drawn on the hydrograph */
   var cache={gage:{},text:{},basin:{}};
   var matchLayer=L.layerGroup().addTo(map), allLayer=L.layerGroup().addTo(map), selLayer=L.layerGroup().addTo(map), placeLayer=L.layerGroup().addTo(map);
   var COUNTY={}; if(window.COUNTYGJ) COUNTYGJ.features.forEach(function(f){ COUNTY[f.properties.f]=f; });
@@ -70,7 +71,7 @@
   /* ------------------------------------------------------------------ filters */
   function defaults(){
     return {y0:M.years[0],y1:M.years[1],states:new Set(),tier:new Set([1,2]),sectors:0,classes:0,conf:new Set([0,1,2]),
-            link:new Set([0,1,2,3]),nrep:1,usdm:new Set(),flow:new Set(),cond:-1,size:new Set(),reg:new Set(),retro:false,cov:false,sort:"nrep"};
+            link:new Set([0,1,2,3]),nrep:1,usdm:new Set(),flow:new Set(),cond:-1,nq:-1,size:new Set(),reg:new Set(),retro:false,cov:false,sort:"nrep"};
   }
   F=defaults();
 
@@ -120,6 +121,7 @@
     $("st-clear").addEventListener("click",function(){ F.states=new Set(); syncInputs(); schedule(); });
     $("f-nrep").addEventListener("input",function(){ F.nrep=+this.value; $("v-nrep").textContent=F.nrep; schedule(); });
     $("sel-cond").addEventListener("change",function(){ F.cond=+this.value; schedule(); });
+    $("sel-nq").addEventListener("change",function(){ F.nq=+this.value; schedule(); });
     $("f-retro").addEventListener("change",function(){ F.retro=this.checked; schedule(); });
     $("f-cov").addEventListener("change",function(){ F.cov=this.checked; schedule(); });
     $("sel-sort").addEventListener("change",function(){ F.sort=this.value; S.limit=150; sortAndList(); });
@@ -133,7 +135,7 @@
     $("y-from").value=F.y0; $("y-to").value=F.y1;
     Array.prototype.forEach.call($("sel-states").options,function(o){ o.selected=F.states.has(o.value); });
     $("f-nrep").value=F.nrep; $("v-nrep").textContent=F.nrep;
-    $("sel-cond").value=F.cond; $("f-retro").checked=F.retro; $("f-cov").checked=F.cov; $("sel-sort").value=F.sort;
+    $("sel-cond").value=F.cond; $("sel-nq").value=F.nq; $("f-retro").checked=F.retro; $("f-cov").checked=F.cov; $("sel-sort").value=F.sort;
     document.querySelectorAll(".chip").forEach(function(c){ if(c._paint) c._paint(); });
   }
 
@@ -155,6 +157,10 @@
       if(F.usdm.size&&!F.usdm.has(e[ek.upeak])) continue;
       if(F.flow.size&&!F.flow.has(e[ek.flow])) continue;
       if(F.cond>=0&&e[ek.cond]!==F.cond) continue;
+      /* lowest 7-day flow against the annual statistics of the gage: 2 at or below the 7Q10, 1 at or below the 7Q2, 0 above the 7Q2 */
+      if(F.nq===2&&e[ek.r10]!==1) continue;
+      if(F.nq===1&&e[ek.r2]!==1) continue;
+      if(F.nq===0&&e[ek.r2]!==0) continue;
       if(F.retro&&e[ek.retro]<100) continue;
       if(F.cov&&e[ek.cov]<90) continue;
       g=G[e[ek.g]];
@@ -189,7 +195,7 @@
     put("c-what",(F.tier.size!==2?1:0)+(F.sectors?1:0)+(F.classes?1:0)+(F.conf.size!==3?1:0));
     var dl=!(F.link.size===4&&!F.link.has(4)&&!F.link.has(5));
     put("c-link",(dl?1:0)+(F.nrep>1?1:0));
-    put("c-dry",(F.usdm.size?1:0)+(F.flow.size?1:0)+(F.cond>=0?1:0));
+    put("c-dry",(F.usdm.size?1:0)+(F.flow.size?1:0)+(F.cond>=0?1:0)+(F.nq>=0?1:0));
     put("c-basin",(F.size.size?1:0)+(F.reg.size?1:0)+(F.retro?1:0)+(F.cov?1:0));
     var box=$("rescount"); box.textContent="";
     box.appendChild(h("b",null,num(V.match.length))); box.appendChild(document.createTextNode(" episodes at "));
@@ -356,6 +362,11 @@
     var kv=h("div","kv");
     kv.appendChild(tile(e[ek.flow]<0?"n/a":(LEVEL[e[ek.flow]]+" · "+ord(e[ek.pmin])),"Lowest 7-day flow around the reports, percentile for the time of year",e[ek.flow]));
     kv.appendChild(tile(e[ek.p0]===null?"n/a":ord(e[ek.p0]),"Flow percentile on the day of the first report"));
+    var q7=e[ek.q7], s2=g[gk.q2], s10=g[gk.q10], has=function(v){ return v!==null&&v!==undefined; };
+    kv.appendChild(tile(has(q7)?RChart.fmtQ(q7,"cfs"):"n/a","Lowest 7-day flow around the reports"));
+    kv.appendChild(tile(e[ek.r10]===1?"At or below 7Q10":(e[ek.r2]===1?"At or below 7Q2":(e[ek.r2]===0?"Above 7Q2":"n/a")),
+      !has(s2)?"7Q2 and 7Q10: fewer than "+M.cfg.flow.nq_min_years+" complete years of daily flow at this gage"
+      :"7Q2 "+RChart.fmtQ(s2,"cfs")+" · 7Q10 "+RChart.fmtQ(s10,"cfs")+" at this gage, from "+g[gk.nqy]+" years"+(s2===0?"; a statistic of zero is not tested":(s10===0?"; a 7Q10 of zero is not tested":""))));
     kv.appendChild(tile(e[ek.sdays]+(e[ek.sdays]===1?" day":" days"),e[ek.s0]===null?"below the 20th percentile; no low-flow spell in the window":"below the 20th percentile, spell "+span(e[ek.s0],e[ek.s1])));
     kv.appendChild(tile(e[ek.upeak]<0?"no map":USDM_LONG[e[ek.upeak]],"Worst Drought Monitor level of the basin"+(e[ek.dsci]>=0?" (DSCI "+e[ek.dsci]+" of 500)":""),e[ek.upeak]));
     kv.appendChild(tile(e[ek.u0]<0?"no map":USDM[e[ek.u0]],"Drought Monitor level at the first report",e[ek.u0]));
@@ -462,15 +473,34 @@
     function item(cls,label,style){ var k=h("span","lk"), i=h("span",cls); if(style) i.style.background=style; k.appendChild(i); k.appendChild(document.createTextNode(label)); box.appendChild(k); }
     item("ln","USGS observed");
     if(P&&P.nwm&&Array.prototype.some.call(P.nwm,function(v){ return !isNaN(v); })) item("ln nwm","NWM v3.0 retrospective"); else box.appendChild(h("span","lk",M.nwm.available?"NWM v3.0: none in this window":"NWM v3.0: awaiting extraction"));
-    if(P&&P.hasThr){ item("zone","below 20th pct","rgba(252,211,127,0.45)"); item("zone","below 5th pct","rgba(230,0,0,0.55)"); }
     item("tri","report");
+    /* thresholds: buttons that switch each one on and off. The two percentile zones start on, the 7Q2 and 7Q10 off. */
+    var grp=h("span","thr"), nq=(S.opt&&S.opt.nq)||{}, yrs=nq.years?" ("+nq.years+" climatic years since "+M.cfg.flow.start.slice(0,4)+")":"";
+    grp.appendChild(h("span","lab","Thresholds"));
+    function has(v){ return v!==null&&v!==undefined; }
+    function toggle(key,label,cls,style,ok,tipOn,tipOff){
+      var b=h("button","tg"), i=h("span",cls); b.type="button"; if(style) i.style.background=style;
+      b.appendChild(i); b.appendChild(document.createTextNode(label));
+      b.disabled=!ok; b.title=ok?tipOn+" Click to show or hide.":tipOff;
+      b.setAttribute("aria-pressed",ok&&S.thr[key]?"true":"false");
+      b.addEventListener("click",function(){ S.thr[key]=!S.thr[key]; b.setAttribute("aria-pressed",S.thr[key]?"true":"false"); drawDock(); });
+      grp.appendChild(b);
+    }
+    var noPct=P?"No percentile at this gage: the record is too short.":"Loading the daily flow.";
+    toggle("p20","20th pct","zone","rgba(252,211,127,0.45)",!!(P&&P.hasThr),"7-day flow below the 20th percentile for the time of year.",noPct);
+    toggle("p5","5th pct","zone","rgba(230,0,0,0.55)",!!(P&&P.hasThr),"7-day flow below the 5th percentile for the time of year.",noPct);
+    var noNq="Not available at this gage: fewer than "+M.cfg.flow.nq_min_years+" complete years of daily flow.";
+    toggle("q2","7Q2","ln q2",null,has(nq.q2),"7Q2: the lowest 7-day mean flow expected once in 2 years, "+RChart.fmtQ(nq.q2,S.unit)+" at this gage"+yrs+".",noNq);
+    toggle("q10","7Q10","ln q10",null,has(nq.q10),"7Q10: the lowest 7-day mean flow expected once in 10 years, "+RChart.fmtQ(nq.q10,S.unit)+" at this gage"+yrs+".",noNq);
+    box.appendChild(grp);
   }
   function openDock(j){
     var e=E[j], g=G[e[ek.g]], tok=S.tok, body=$("dockbody"), L_=e[ek.links], reports=[], k;
     $("maparea").classList.add("docked");
     var ttl=$("dock-ttl"); ttl.textContent=g[gk.name]+" "; ttl.appendChild(h("small",null,"USGS "+g[gk.site]+" · "+span(e[ek.w0],e[ek.w1])));
     for(k=0;k<L_.length;k+=2) reports.push({day:I[L_[k]][ik.day],title:I[L_[k]][ik.title]});
-    S.P=null; S.opt={d0:e[ek.d0],d1:e[ek.d1],reports:reports,label:"Daily streamflow at "+g[gk.name]};
+    S.P=null; S.opt={d0:e[ek.d0],d1:e[ek.d1],reports:reports,label:"Daily streamflow at "+g[gk.name],
+                     nq:{q2:g[gk.q2],q10:g[gk.q10],years:g[gk.nqy]}};
     body.textContent=""; body.appendChild(h("div","msg","Loading the daily flow..."));
     dockLegend(null);
     loadGage(g[gk.site]).then(function(gf){
@@ -489,13 +519,14 @@
     if(!S.P||!$("maparea").classList.contains("docked")) return;
     var o=S.opt;
     if(S.view==="table") RChart.table($("dockbody"),S.P,S.unit);
-    else RChart.draw($("dockbody"),S.P,{unit:S.unit,d0:o.d0,d1:o.d1,reports:o.reports,label:o.label});
+    else RChart.draw($("dockbody"),S.P,{unit:S.unit,d0:o.d0,d1:o.d1,reports:o.reports,label:o.label,show:S.thr,nq:o.nq});
   }
   function segment(id,attr,key){
     $(id).addEventListener("click",function(ev){
       var b=ev.target.closest("button"); if(!b) return;
       S[key]=b.getAttribute(attr);
       Array.prototype.forEach.call(this.children,function(c){ c.classList.toggle("on",c===b); });
+      if(key==="unit") dockLegend(S.P);          /* the button tips quote the 7Q2 and 7Q10 in the chosen unit */
       drawDock();
     });
   }
@@ -517,6 +548,7 @@
     out.push("Drought Monitor peak: "+(F.usdm.size?pick(F.usdm,USDM):"any"));
     out.push("Flow level: "+(F.flow.size?pick(F.flow,LEVEL):"any"));
     out.push("Flow against the Drought Monitor: "+(F.cond<0?"any":RPack.COND[F.cond]));
+    out.push("Lowest 7-day flow against the 7Q2 and 7Q10: "+(F.nq<0?"any":["above the 7Q2","at or below the 7Q2","at or below the 7Q10"][F.nq]));
     out.push("Drainage area: "+(F.size.size?pick(F.size,SIZE.map(function(s){ return s[0]; })):"any"));
     out.push("Regulation: "+(F.reg.size?pick(F.reg,REG_LONG):"any"));
     if(F.retro) out.push("Only windows fully inside the NWM v3.0 retrospective");

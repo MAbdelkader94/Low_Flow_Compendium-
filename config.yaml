@@ -57,6 +57,9 @@ flow:
   spell_threshold_pct: 20       # 7-day flow below the day-of-year 20th percentile starts a low-flow spell
   spell_pool_days: 14           # spells closer than this are pooled
   spell_min_days: 14
+  nq_year_start_month: 4        # 7Q10 and 7Q2: climatic year from 1 April to 31 March
+  nq_min_year_days: 360         # a climatic year counts with at least this many daily values
+  nq_min_years: 10              # and a gage needs at least this many such years
 
 # ---------------------------------------------------------------- episodes
 episode:

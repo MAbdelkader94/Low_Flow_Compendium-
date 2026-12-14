@@ -89,12 +89,17 @@ RIFFLE_L3_episodes.csv,spell_min_pct7,0-100,Lowest 7-day flow percentile within 
 RIFFLE_L3_episodes.csv,pct7_first_report,0-100,On first_report: percentile of the 7-day mean flow against the same days of the year (plus and minus 15 days) in the reference years.
 RIFFLE_L3_episodes.csv,pct7_min,0-100,Lowest such percentile between 30 days before first_report and last_report.
 RIFFLE_L3_episodes.csv,flow_level,,"Flow level of pct7_min: not low, F0 (30th percentile or lower), F1 (20th), F2 (10th), F3 (5th), F4 (2nd); empty when the gage has no percentile."
+RIFFLE_L3_episodes.csv,q7_min_cfs,cfs,"Lowest 7-day mean flow between 30 days before first_report and last_report: the flow behind pct7_min, in cubic feet per second."
+RIFFLE_L3_episodes.csv,q7q2_cfs,cfs,"7Q2 of the gage, repeated from the gages table: the lowest 7-day mean flow expected once in 2 years on average."
+RIFFLE_L3_episodes.csv,q7q10_cfs,cfs,"7Q10 of the gage, repeated from the gages table: the lowest 7-day mean flow expected once in 10 years on average."
+RIFFLE_L3_episodes.csv,reached_7q2,,"yes when q7_min_cfs is at or below q7q2_cfs, no when above. Empty when it cannot be tested: no flow, no statistic, or a statistic of zero."
+RIFFLE_L3_episodes.csv,reached_7q10,,"yes when q7_min_cfs is at or below q7q10_cfs, no when above. Empty when it cannot be tested: no flow, no statistic, or a statistic of zero (a stream that goes dry at least one year in ten)."
 RIFFLE_L3_episodes.csv,usdm_first_report,,"U.S. Drought Monitor level of the basin in the week of first_report. not dry (the Drought Monitor class None), D0, D1, D2, D3, D4; empty before the first map (4 January 2000)."
 RIFFLE_L3_episodes.csv,usdm_peak,,Worst level of the basin between 30 days before first_report and last_report.
 RIFFLE_L3_episodes.csv,dsci_peak,0-500,Highest Drought Severity and Coverage Index of the basin over the same period; -1 before the first map.
 RIFFLE_L3_episodes.csv,condition,,"low flow and drought (pct7_min at or below 20 and usdm_peak D1 or worse); low flow, no drought; drought, flow not low; neither; no flow record."
 RIFFLE_L3_episodes.csv,window_start,date,"Start of the data window: 180 days before first_report, or 30 days before spell_start when that is earlier."
-RIFFLE_L3_episodes.csv,window_end,date,"End of the data window: 90 days after last_report, or 30 days after spell_end when that is later."
+RIFFLE_L3_episodes.csv,window_end,date,"End of the data window: 90 days after last_report, or 30 days after spell_end when that is later; never later than the last day of the downloaded flow record."
 RIFFLE_L3_episodes.csv,window_days,days,Length of the data window.
 RIFFLE_L3_episodes.csv,usgs_coverage,0-1,Share of the days of the window with a USGS daily flow.
 RIFFLE_L3_episodes.csv,nwm_retro_coverage,0-1,Share of the days of the window inside the NWM v3.0 retrospective (1 February 1979 to 31 January 2023).
@@ -134,6 +139,12 @@ RIFFLE_gages.csv,flow_status,,"ok: daily flow and percentiles; short record: dai
 RIFFLE_gages.csv,percentile_reference,,basis: 1991 to 2020; record: whole record (the basis holds fewer than 10 years); short: no percentile.
 RIFFLE_gages.csv,reference_years,years,Years of data in the reference.
 RIFFLE_gages.csv,zero_share,0-1,Share of days with zero flow since 1980.
+RIFFLE_gages.csv,q7q10_cfs,cfs,"7Q10: the lowest 7-day mean flow expected once in 10 years on average, from the annual minimum 7-day mean flows of the climatic years (1 April to 31 March) in the daily record since 1980: log-Pearson Type III fitted to the logarithms of the non-zero minima, with the conditional probability adjustment for years of zero flow. Empty with fewer than 10 complete climatic years. Computed by RIFFLE from that record: not the published USGS value, which uses the whole record of the gage. 0 when at least one year in ten has a zero minimum."
+RIFFLE_gages.csv,q7q2_cfs,cfs,"7Q2: the lowest 7-day mean flow expected once in 2 years on average, same method. 0 when at least every other year has a zero minimum."
+RIFFLE_gages.csv,nq_years,years,Complete climatic years behind q7q10_cfs and q7q2_cfs (at least 360 daily values each).
+RIFFLE_gages.csv,nq_first_year,,"First of those climatic years, named by the calendar year it starts in."
+RIFFLE_gages.csv,nq_last_year,,Last of those climatic years.
+RIFFLE_gages.csv,nq_zero_years,years,Climatic years whose minimum 7-day flow is zero.
 RIFFLE_gages.csv,nwm_retro_extracted,,The NWM v3.0 retrospective has been ingested for the reach of this gage.
 RIFFLE_gages.csv,n_episodes,,Episodes at the gage.
 RIFFLE_gages.csv,n_reports,,Reports in those episodes.

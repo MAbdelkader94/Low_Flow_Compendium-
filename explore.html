@@ -21,7 +21,6 @@
   </div>
   <nav class="toplinks">
     <a href="about.html">About and method</a>
-    <a href="https://github.com/MAbdelkader94/Low_Flow_Compendium-" target="_blank" rel="noopener">GitHub</a>
     <a class="cta" href="explore.html">Explore the catalogue</a>
   </nav>
 </header>
@@ -34,9 +33,8 @@
         <span class="i" data-tip="An episode is one gaged basin and one cluster of river-related impact reports linked to it (reports closer than 120 days belong together). Each episode carries the low-flow spell observed at the gage around the reports, the U.S. Drought Monitor level of the basin, and a data window that opens 180 days before the first report.">i</span>
       </div>
       <p class="intro">
-        Pick the reports that matter to you, see which gaged basins they point to, and take
-        the streamflow for exactly those periods. Every number on this page was computed once
-        from public records; nothing needs to run.
+        Filter the reports, see the gaged basins they are linked to, and download the streamflow
+        for those periods. All values on this page are precomputed from public records.
       </p>
 
       <div id="nobuild" class="notice" hidden>
@@ -120,6 +118,15 @@ F  The report names a water body and no gage could be found on it or below it (a
             <option value="4">Neither</option>
             <option value="0">No flow record at the gage</option>
           </select>
+          <label class="f">Lowest 7-day flow against the 7Q2 and 7Q10 of the gage
+            <span class="i" data-tip="The 7Q10 is the lowest 7-day mean flow expected once in 10 years on average, and the 7Q2 once in 2 years. These are the statistics of state low-flow reports and discharge permits. Each gage has one value of each, for the whole year, computed from the annual minimum 7-day flows of the climatic years (1 April to 31 March) since 1980 with a log-Pearson Type III distribution; a gage needs 10 complete years. The flow level above is different: it ranks the flow against the same time of year. An episode is not tested where the statistic is zero (a stream that goes dry that often).">i</span>
+          </label>
+          <select id="sel-nq">
+            <option value="-1" selected>Any</option>
+            <option value="2">At or below the 7Q10</option>
+            <option value="1">At or below the 7Q2</option>
+            <option value="0">Above the 7Q2</option>
+          </select>
         </div>
       </details>
 
@@ -169,7 +176,7 @@ F  The report names a water body and no gage could be found on it or below it (a
         Monitor), U.S. Geological Survey (daily streamflow), NOAA National Water Model v3.0
         retrospective.
         <br><br>
-        <b>Want all of it at once?</b> The complete tables are in the repository under
+        The complete tables are in the repository under
         <a href="https://github.com/MAbdelkader94/Low_Flow_Compendium-/tree/main/catalogue" target="_blank" rel="noopener">catalogue/</a>.
       </div>
       </div>

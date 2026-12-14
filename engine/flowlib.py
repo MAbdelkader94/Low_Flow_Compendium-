@@ -3,6 +3,9 @@
 Everything is built on the 7-day mean flow and its percentile against the same time of year (variable threshold
 method): a value of 8 means that in the reference years only 8 percent of the 7-day flows within plus or minus
 doy_window days of this calendar day were this low or lower.
+
+Next to it, the annual low-flow statistics used in state low-flow reports and permits: the 7Q10 and the 7Q2, the lowest
+7-day mean flow expected once in 10 and once in 2 years. They are one value per gage and do not follow the time of year.
 """
 import numpy as np
 import pandas as pd
@@ -83,6 +86,56 @@ def spells(pct, threshold=20, pool_days=14, min_days=14):
             seg = pv[a:b + 1]
             rows.append((idx[a], idx[b], b - a + 1, int(below[a:b + 1].sum()), float(np.nanmin(seg))))
     return pd.DataFrame(rows, columns=["start", "end", "days", "days_below", "min_pct"])
+
+
+def annual_min_nday(q, n=7, year_start_month=4, min_year_days=360):
+    """Annual minimum n-day mean flow, one value per climatic year (pandas Series, DatetimeIndex, daily frequency).
+
+    The climatic year starts on the first day of year_start_month (4: 1 April to 31 March, the year used for low-flow
+    frequency so that the low-flow season is not cut in two) and carries the calendar year it starts in. A year counts
+    when it has at least min_year_days daily values; an n-day mean needs all n days."""
+    q = q.where(q >= 0)
+    qn = q.rolling(n, min_periods=n).mean()
+    cy = np.where(q.index.month >= year_start_month, q.index.year, q.index.year - 1)
+    days = q.groupby(cy).count()
+    return qn.groupby(cy).min().reindex(days.index[days >= min_year_days]).dropna()
+
+
+def lp3_low_flow(mins, years):
+    """n-day, T-year low flow (7Q10: 7-day minima, years=10) from annual minima.
+
+    The value the annual minimum falls to or below once in `years` years on average. Log-Pearson Type III fitted by
+    moments to the base-10 logarithms of the non-zero minima, with the conditional probability adjustment for years of
+    zero flow, as in USGS low-flow frequency reports. Returns 0.0 when zero-flow years are at least that frequent and
+    NaN when fewer than three minima are above zero. The sample skew is kept within plus and minus 4."""
+    from scipy import stats
+    mins = np.asarray(mins, dtype=float)
+    mins = mins[np.isfinite(mins)]
+    if not len(mins):
+        return np.nan
+    p = 1.0 / years
+    nz = mins[mins > 0]
+    p0 = 1 - len(nz) / len(mins)                  # share of years with a zero minimum
+    if p <= p0:
+        return 0.0
+    if len(nz) < 3:
+        return np.nan
+    x = np.log10(nz)
+    m, s = x.mean(), x.std(ddof=1)
+    if not s > 0:
+        return float(10 ** m)
+    g = float(np.clip(stats.skew(x, bias=False), -4, 4))
+    pa = (p - p0) / (1 - p0)
+    k = stats.pearson3.ppf(pa, g) if abs(g) > 1e-6 else stats.norm.ppf(pa)
+    return float(10 ** (m + k * s))
+
+
+def reached(q7_min, stat):
+    """1 when the lowest 7-day flow is at or below the statistic, 0 when above, -1 when it cannot be tested: no flow,
+    no statistic, or a statistic of zero (a stream that goes dry that often reaches it every time it is dry)."""
+    if q7_min is None or stat is None or np.isnan(q7_min) or np.isnan(stat) or not stat > 0:
+        return -1
+    return int(q7_min <= stat)
 
 
 def kge(sim, obs):

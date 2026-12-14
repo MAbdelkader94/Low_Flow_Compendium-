@@ -9,6 +9,9 @@ Level 3  catalogue/RIFFLE_L3_episodes.csv   what can be evaluated: one row per b
          catalogue/RIFFLE_gages.csv         the basins
          catalogue/DATA_DICTIONARY.csv
 
+Each episode also carries its lowest 7-day flow in cfs and whether that flow reached the 7Q2 and the 7Q10 of the gage
+(step 7): the annual statistics of state low-flow reports, next to the percentile for the time of year.
+
 Condition of an episode (the answer to "was the river low, and was it called a drought"):
   low flow and drought            lowest 7-day percentile <= 20 and Drought Monitor majority level D1 or worse
   low flow, no drought            lowest 7-day percentile <= 20, Drought Monitor not dry or D0
@@ -28,6 +31,8 @@ E = CFG["episode"]
 USDM_LAB = {-1: "", 0: "not dry", 1: "D0", 2: "D1", 3: "D2", 4: "D3", 5: "D4"}
 FLOW_LAB = {-1: "", 0: "not low", 1: "F0", 2: "F1", 3: "F2", 4: "F3", 5: "F4"}
 COND = {0: "no flow record", 1: "low flow and drought", 2: "low flow, no drought", 3: "drought, flow not low", 4: "neither"}
+REACHED = {-1: "", 0: "no", 1: "yes"}
+NQ = ["q7q10_cfs", "q7q2_cfs", "nq_years", "nq_first_year", "nq_last_year", "nq_zero_years"]
 TODAY = pd.Timestamp.today().normalize()
 RETRO0, RETRO1 = pd.Timestamp(CFG["nwm"]["retro_start"]), pd.Timestamp(CFG["nwm"]["retro_end"])
 
@@ -39,11 +44,20 @@ def condition(pct_min, usdm_peak):
     return 1 if (low and dr) else 2 if low else 3 if dr else 4
 
 
+def sig(s, n=4):
+    """A Series rounded to n significant digits: keeps the flows of the smallest streams."""
+    return s.map(lambda x: x if pd.isna(x) else float(f"{x:.{n}g}"))
+
+
 def main():
     imp = pd.read_parquet(INTERIM / "impacts_linked.parquet").merge(pd.read_parquet(INTERIM / "impacts_usdm.parquet"), on="impact_id", how="left")
     links = pd.read_parquet(INTERIM / "links.parquet")
     gages = pd.read_parquet(INTERIM / "gages.parquet")
     stats = pd.read_parquet(INTERIM / "flow_gage_stats.parquet").set_index("site_no")
+    # a data window cannot run past the last day of the downloaded flow record (the day step 5 was run), so that
+    # building again later from the same downloads gives the same windows
+    last_flow = pd.to_datetime(stats["last"]).max()
+    asof = min(TODAY, last_flow) if pd.notna(last_flow) else TODAY
     spells = pd.read_parquet(INTERIM / "flow_spells.parquet")
     u = np.load(INTERIM / "usdm_basin.npz", allow_pickle=False)
     usites = {s: i for i, s in enumerate(u["sites"])}
@@ -64,11 +78,13 @@ def main():
             d = pd.read_parquet(f).set_index("date")
             pct = d["pct7"] if have else pd.Series(np.nan, index=d.index)
             q = d["q_cfs"]
+            q7 = q.rolling(7, min_periods=5).mean()          # the 7-day flow of step 7
             npct = d["nwm_pct7"] if "nwm_pct7" in d else None
             nq = d["nwm_cfs"] if "nwm_cfs" in d else None
         else:
-            pct = q = pd.Series(dtype=float, index=pd.DatetimeIndex([]))
+            pct = q = q7 = pd.Series(dtype=float, index=pd.DatetimeIndex([]))
             npct = nq = None
+        s10, s2 = (stats.at[site, "q7q10_cfs"], stats.at[site, "q7q2_cfs"]) if site in stats.index else (np.nan, np.nan)
         ui = usites.get(site)
 
         def usdm_at(t0, t1):
@@ -126,9 +142,10 @@ def main():
             w0 = min(first - pd.Timedelta(days=E["lead_days"]), (sp_start - pd.Timedelta(days=30)) if pd.notna(sp_start) else first)
             w1 = max(last + pd.Timedelta(days=E["tail_days"]), (sp_end + pd.Timedelta(days=30)) if pd.notna(sp_end) else last)
             w0 = max(w0, pd.Timestamp(CFG["flow"]["start"]))
-            w1 = min(w1, TODAY)
+            w1 = min(w1, asof)
             ndays = (w1 - w0).days + 1
             pmin = window_min(pct, t30, last)
+            q7m = window_min(q7, t30, last)
             ud, up, us = usdm_at(t30, last)
             ufirst = usdm_at(first, first)[0]
             cov = float(q.loc[w0:w1].notna().sum() / ndays) if len(q) else 0.0
@@ -140,6 +157,7 @@ def main():
                    "link_classes": "".join(sorted(set(Lk["link_class"]))),
                    "spell_start": sp_start, "spell_end": sp_end, "spell_days_below": sp_below, "spell_min_pct7": sp_min,
                    "pct7_first_report": at(pct, first), "pct7_min": pmin, "flow_level": int(fl.flow_level(pmin)),
+                   "q7_min_cfs": q7m, "reached_7q2": fl.reached(q7m, s2), "reached_7q10": fl.reached(q7m, s10),
                    "usdm_first_report": ufirst, "usdm_peak": up, "dsci_peak": us, "condition": condition(pmin, up),
                    "window_start": w0, "window_end": w1, "window_days": ndays, "usgs_coverage": round(cov, 3),
                    "nwm_retro_coverage": round(retro, 3), "impact_ids": ";".join(Lk["impact_id"].astype(str)),
@@ -178,7 +196,7 @@ def main():
     links = links.merge(key, on=["impact_id", "site_no"], how="left")
 
     # ---------------- write
-    g = gages.merge(stats.reset_index()[["site_no", "status", "reference", "reference_years", "zero_share", "nwm"]], on="site_no", how="left")
+    g = gages.merge(stats.reset_index()[["site_no", "status", "reference", "reference_years", "zero_share"] + NQ + ["nwm"]], on="site_no", how="left")
     cnt = ep.groupby("site_no").agg(n_episodes=("episode_id", "size"), n_reports=("n_reports", "sum"), best_link=("best_link", "min"),
                                     first_report=("first_report", "min"), last_report=("last_report", "max"))
     g = g.merge(cnt, on="site_no", how="left")
@@ -190,6 +208,9 @@ def main():
     g = g.drop(columns=["x", "y"])
 
     ep = ep.merge(gages[["site_no", "station_name", "state", "lat", "lon", "basin_km2", "nwm_feature_id", "regulation_class_final"]], on="site_no", how="left")
+    ep = ep.merge(stats.reset_index()[["site_no", "q7q2_cfs", "q7q10_cfs"]], on="site_no", how="left")
+    for c in ("reached_7q2", "reached_7q10"):
+        ep[c + "_label"] = ep[c].map(REACHED)
     for c in ("usdm_first_report", "usdm_peak"):
         ep[c + "_label"] = ep[c].map(USDM_LAB)
     ep["flow_level_label"] = ep["flow_level"].map(FLOW_LAB)
@@ -238,7 +259,7 @@ def main():
     L3 = ["episode_id", "site_no", "station_name", "state", "lat", "lon", "basin_km2", "nwm_feature_id", "regulation_class_final",
           "first_report", "last_report", "n_reports", "tier", "report_confidence", "best_link", "link_classes", "sectors",
           "impact_classes", "spell_start", "spell_end", "spell_days_below", "spell_min_pct7", "pct7_first_report", "pct7_min",
-          "flow_level_label", "usdm_first_report_label", "usdm_peak_label", "dsci_peak", "condition_label", "window_start",
+          "flow_level_label", "q7_min_cfs", "q7q2_cfs", "q7q10_cfs", "reached_7q2_label", "reached_7q10_label", "usdm_first_report_label", "usdm_peak_label", "dsci_peak", "condition_label", "window_start",
           "window_end", "window_days", "usgs_coverage", "nwm_retro_coverage", "nwm_days", "nwm_pct7_min", "nwm_flow_level_label",
           "nwm_kge_window", "nwm_kge_inv_window", "nwm_bias_pct_window", "impact_ids"]
     out = ep[L3].copy()
@@ -246,13 +267,20 @@ def main():
         out[c] = pd.to_datetime(out[c]).dt.strftime("%Y-%m-%d")
     for c in ("basin_km2", "spell_min_pct7", "pct7_first_report", "pct7_min", "nwm_pct7_min", "nwm_kge_window", "nwm_kge_inv_window", "nwm_bias_pct_window"):
         out[c] = out[c].round(2)
+    for c in ("q7_min_cfs", "q7q2_cfs", "q7q10_cfs"):
+        out[c] = sig(out[c])
     out = out.rename(columns={"flow_level_label": "flow_level", "usdm_first_report_label": "usdm_first_report",
-                              "usdm_peak_label": "usdm_peak", "condition_label": "condition", "nwm_flow_level_label": "nwm_flow_level"})
+                              "usdm_peak_label": "usdm_peak", "condition_label": "condition", "nwm_flow_level_label": "nwm_flow_level",
+                              "reached_7q2_label": "reached_7q2", "reached_7q10_label": "reached_7q10"})
     out["nwm_feature_id"] = out["nwm_feature_id"].astype("Int64")
     out.to_csv(CATALOGUE / "RIFFLE_L3_episodes.csv", index=False)
 
     gout = g.copy()
     gout["nwm_feature_id"] = gout["nwm_feature_id"].astype("Int64")
+    for c in ("q7q10_cfs", "q7q2_cfs"):
+        gout[c] = sig(gout[c])
+    for c in ("nq_years", "nq_first_year", "nq_last_year", "nq_zero_years"):
+        gout[c] = gout[c].astype("Int64")
     for c in ("first_report", "last_report"):
         gout[c] = pd.to_datetime(gout[c]).dt.strftime("%Y-%m-%d")
     gout.to_csv(CATALOGUE / "RIFFLE_gages.csv", index=False)
@@ -264,6 +292,10 @@ def main():
     log(f"Level 3: {len(ep):,} episodes at {ep['site_no'].nunique():,} basins")
     log("condition:", ep["condition_label"].value_counts().to_dict())
     log("flow level:", ep["flow_level_label"].replace("", "unknown").value_counts().to_dict())
+    low = ep["flow_level"] >= 2
+    for c, name in (("reached_7q10", "7Q10"), ("reached_7q2", "7Q2")):
+        log(f"{name}: reached in {int((ep[c] == 1).sum()):,} of {int((ep[c] >= 0).sum()):,} episodes that can be tested;",
+            f"among low-flow episodes (F1 to F4) {int(((ep[c] == 1) & low).sum()):,} of {int(((ep[c] >= 0) & low).sum()):,}")
     log("Drought Monitor peak:", ep["usdm_peak_label"].value_counts().to_dict())
     log("best link:", ep["best_link"].value_counts().sort_index().to_dict())
     log("episodes fully inside the NWM retrospective:", int((ep["nwm_retro_coverage"] >= 0.999).sum()), "partly:", int(((ep["nwm_retro_coverage"] > 0) & (ep["nwm_retro_coverage"] < 0.999)).sum()))

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>About and method - RIFFLE</title>
-<meta name="description" content="How RIFFLE is built: which drought impact reports are kept, how each report is linked to gaged basins, how low flow and drought level are measured for every episode, and how the National Water Model v3.0 retrospective is added.">
+<meta name="description" content="How RIFFLE is built: which drought impact reports are kept, how each report is linked to gaged basins, how low flow (percentile for the time of year, 7Q10 and 7Q2) and drought level are measured for every episode, and how the National Water Model v3.0 retrospective is added.">
 <link rel="icon" type="image/svg+xml" href="assets/logos/favicon.svg">
 <link rel="stylesheet" href="assets/css/site.css">
 </head>
@@ -20,7 +20,6 @@
   </div>
   <nav class="toplinks">
     <a href="about.html">About and method</a>
-    <a href="https://github.com/MAbdelkader94/Low_Flow_Compendium-" target="_blank" rel="noopener">GitHub</a>
     <a class="cta" href="explore.html">Explore the catalogue</a>
   </nav>
 </header>
@@ -33,18 +32,18 @@
   <div class="section">
     <h2>The idea</h2>
     <p>
-      Flood catalogues pair reported damage with river records: HANZE lists historical floods in Europe with
-      their dates, regions and losses, and TORRENT organises flood episodes, gauges and watersheds in three
-      linked levels. Low flow has had no such catalogue. Drought impact databases exist, but most entries
-      describe crops, pasture, fire or wells, and none of them says at which stream gage a reported impact
-      can be checked.
+      Drought impact databases record what people reported during dry periods. Most entries describe crops,
+      pasture, fire or wells, and the databases do not say at which stream gage a reported impact can be
+      checked. RIFFLE keeps the reports about rivers, streams, lakes and reservoirs and links each one to
+      gaged basins, so that the reports can be used to test streamflow models and drought indicators.
     </p>
-    <p>
-      RIFFLE fills that gap with three rules. Keep a report only when its text is about a river, stream, lake
-      or reservoir. Attach it to gaged basins with an explicit, graded statement of evidence. Measure the
-      flow and the drought level independently of the report, so that the report can be used as a test and
-      not as a label.
-    </p>
+    <p>The catalogue is built in three steps:</p>
+    <ol>
+      <li>A report is kept only when its text is about a river, stream, lake or reservoir.</li>
+      <li>The report is linked to gaged basins, and each link is given a class of evidence from A to F.</li>
+      <li>The flow and the drought level are measured from the gage record and the U.S. Drought Monitor,
+      independently of the report.</li>
+    </ol>
   </div>
 
   <div class="section">
@@ -53,7 +52,7 @@
       <tr><th>What</th><th>Source</th><th>Used for</th></tr>
       <tr><td><b>Impact reports</b></td><td>National Drought Mitigation Center, Drought Impact Reporter</td><td>Level 1: text, dates, sectors, counties, cities</td></tr>
       <tr><td><b>Basins and gages</b></td><td>The <span data-m="n_gages_all">8,175</span> USGS gages assimilated by the National Water Model v3.0, with their basin boundaries</td><td>The set of basins the method is applied to</td></tr>
-      <tr><td><b>Observed flow</b></td><td>USGS National Water Information System, daily mean discharge since <span data-y="cfg.flow.start">1980</span></td><td>7-day flow, percentiles, low-flow spells</td></tr>
+      <tr><td><b>Observed flow</b></td><td>USGS National Water Information System, daily mean discharge since <span data-y="cfg.flow.start">1980</span></td><td>7-day flow, percentiles, low-flow spells, 7Q10 and 7Q2</td></tr>
       <tr><td><b>Drought level</b></td><td>U.S. Drought Monitor, weekly county statistics, 2000 to <span data-m="last_map">present</span></td><td>Drought level of each basin and each reported area</td></tr>
       <tr><td><b>Modelled flow</b></td><td>NOAA National Water Model v3.0 retrospective, hourly, February 1979 to January 2023</td><td>Model flow at the reach of each gage</td></tr>
       <tr><td><b>Counties</b></td><td>U.S. Census Bureau cartographic boundaries</td><td>Overlap between reported areas and basins</td></tr>
@@ -121,16 +120,16 @@
       reservoir</i> and with <code>waterbody_id</code>, the dam or lake the link goes through.
     </p>
     <p>
-      A report with a name match keeps only its A, B and C links, so a named river is never diluted by
-      every small basin of the same county. Overlaps come from one table of county by basin intersections
+      A report with a name match keeps only its A, B and C links, so that a report about a named river is
+      not also linked to every small basin of the same county. Overlaps come from one table of county by basin intersections
       (<code>engine/02_prepare_basins.py</code>), which makes the linking of every report to every basin a
       table join.
     </p>
     <div class="note">
       A link says that a report <b>can be read</b> at a gage. It does not say that the flow at that gage caused
       the impact. Classes D, E and F rest on geography alone, and in class F the gage is known not to be on the
-      reported water body. A gage below a dam records what the dam releases, not the level of the lake: the
-      regulation class of the gage says so, and it is a filter in the explorer.
+      reported water body. A gage below a dam records the releases of the dam and does not record the level
+      of the lake. The regulation class of the gage shows this, and it is a filter in the explorer.
     </div>
   </div>
 
@@ -160,6 +159,25 @@
       flow is ranked together with every other zero flow of that time of year, so a dry bed counts as low only
       where a dry bed is unusual.
     </p>
+    <p>
+      <b>7Q10 and 7Q2.</b> State low-flow reports and discharge permits use annual statistics: the 7Q10 is the
+      lowest 7-day mean flow expected once in 10 years on average, and the 7Q2 once in 2 years. RIFFLE computes
+      both at each gage from the daily flow since <span data-y="cfg.flow.start">1980</span>. The annual minimum
+      7-day flow is taken for each climatic year (1 April to 31 March), a log-Pearson Type III distribution is
+      fitted to the logarithms of the non-zero minima, and years with zero flow are handled with the conditional
+      probability adjustment (Riggs, 1972). A gage needs at least
+      <span data-m="cfg.flow.nq_min_years">10</span> complete climatic years. Each gage has one value of each
+      statistic for the whole year, whereas the percentile above changes with the time of year.
+    </p>
+    <p>
+      For each episode the catalogue gives the lowest 7-day flow in cubic feet per second and says whether it
+      reached the 7Q2 and the 7Q10. Of the <span data-m="summary.nq.low_tested10">-</span> low-flow episodes
+      (F1 to F4) that can be tested, <span data-m="summary.nq.low_reached10">-</span> reached the 7Q10; of
+      <span data-m="summary.nq.low_tested2">-</span>, <span data-m="summary.nq.low_reached2">-</span> reached
+      the 7Q2. The 7Q10 is zero at <span data-m="summary.nq.zero10">-</span> of the
+      <span data-m="summary.nq.gages">-</span> gages that have the statistic (streams that go dry at least one
+      year in ten); episodes at those gages are not tested against it.
+    </p>
   </div>
 
   <div class="section">
@@ -181,16 +199,17 @@
     </p>
     <ul>
       <li>the lowest 7-day flow percentile between 30 days before the first report and the last report, and the flow level it falls in;</li>
+      <li>the lowest 7-day flow of the same period in cubic feet per second, and whether it reached the 7Q2 and the 7Q10 of the gage;</li>
       <li>the low-flow spell that overlaps the reports, with its start, end and number of days below the threshold;</li>
       <li>the Drought Monitor level of the basin at the first report and at its worst over the same period;</li>
       <li>a <b>data window</b> from <span data-m="cfg.episode.lead_days">180</span> days before the first report (or 30 days before the spell began) to <span data-m="cfg.episode.tail_days">90</span> days after the last report (or 30 days after the spell ended), for which the daily flow is delivered;</li>
       <li>the <b>condition</b>: low flow and drought, low flow with no drought on the map, drought on the map with flow not low, neither, or no flow record.</li>
     </ul>
     <p>
-      The second condition is the reason the two measures are kept apart. A report was filed about a river, the
-      river was below its 20th percentile, and the map showed no drought class over the basin: a filter on
-      D1 or worse would never find these episodes. The third condition is as useful for the opposite reason:
-      it is where regulation, groundwater or a wet tributary held the river up through a drought.
+      The second condition is why flow and drought level are measured separately. A report was filed about a
+      river, the river was below its 20th percentile, and the map showed no drought class over the basin. A
+      filter on D1 or worse would not find these episodes. In the third condition the map showed drought and
+      the river was not low; regulation, groundwater or a wet tributary can explain it.
     </p>
   </div>
 
@@ -205,10 +224,10 @@
     </p>
     <p>
       Skill is given by three numbers. The <b>Kling-Gupta efficiency</b> (Gupta et al., 2009) on the daily flow
-      speaks for the whole range of flow. The same efficiency on <b>inverse flow</b>, 1 / (Q + ε) with ε one
+      describes the whole range of flow. The same efficiency on <b>inverse flow</b>, 1 / (Q + ε) with ε one
       hundredth of the mean observed flow of the window, weighs the low flows (Pushpalatha et al., 2012;
       Garcia et al., 2017). The <b>bias</b> is the ratio of the mean flows. The efficiency on log flow is
-      deliberately not used: its bias term depends on the unit of flow and breaks down where the mean of the
+      not used: its bias term depends on the unit of flow and breaks down where the mean of the
       logs is near zero (Santos et al., 2018).
     </p>
     <div class="note" id="nwmstate">
@@ -217,13 +236,6 @@
       and takes one to two hours. Until its yearly files are placed in <code>data/nwm_retro_v3</code> and the last three
       engine steps are run again, every modelled field in the catalogue is empty and the explorer says so.
     </div>
-    <pre>cd idas
-python nwm_retro_v3_extract.py --test     # one month, 40 reaches: checks access, prints a time estimate
-python nwm_retro_v3_extract.py            # full run, one parquet per year, safe to stop and restart
-
-# then, where the site is built
-cd engine
-python 07_flow_metrics.py &amp;&amp; python 08_build_catalogue.py &amp;&amp; python 09_build_site.py</pre>
   </div>
 
   <div class="section">
@@ -232,8 +244,8 @@ python 07_flow_metrics.py &amp;&amp; python 08_build_catalogue.py &amp;&amp; pyt
       <tr><th>File</th><th>Rows</th><th>Content</th></tr>
       <tr><td><code>catalogue/RIFFLE_L1_impacts.csv</code></td><td>reports</td><td>Every report that passes the filter since 2000, with text, sectors, impact types, places, Drought Monitor level of the reported area, and the number of gages it is linked to.</td></tr>
       <tr><td><code>catalogue/RIFFLE_L2_links.csv</code></td><td>report &times; gage</td><td>Link class and the evidence behind it (name match, distance, overlap), flow percentile and Drought Monitor level at the date of the report.</td></tr>
-      <tr><td><code>catalogue/RIFFLE_L3_episodes.csv</code></td><td>episodes</td><td>One row per basin episode: dates, reports, spell, percentiles, flow level, Drought Monitor level, condition, data window, model skill.</td></tr>
-      <tr><td><code>catalogue/RIFFLE_gages.csv</code></td><td>gages</td><td>All gages of the basin set with drainage area, regulation class, reach, record length, and what the catalogue holds for each.</td></tr>
+      <tr><td><code>catalogue/RIFFLE_L3_episodes.csv</code></td><td>episodes</td><td>One row per basin episode: dates, reports, spell, percentiles, flow level, lowest 7-day flow against the 7Q2 and 7Q10, Drought Monitor level, condition, data window, model skill.</td></tr>
+      <tr><td><code>catalogue/RIFFLE_gages.csv</code></td><td>gages</td><td>All gages of the basin set with drainage area, regulation class, reach, record length, 7Q10 and 7Q2, and what the catalogue holds for each.</td></tr>
       <tr><td><code>catalogue/DATA_DICTIONARY.csv</code></td><td>columns</td><td>Every column of the four tables, with its unit and definition.</td></tr>
     </table>
     <p style="margin-top:14px">
@@ -253,8 +265,9 @@ python 07_flow_metrics.py &amp;&amp; python 08_build_catalogue.py &amp;&amp; pyt
       <li><b>A lake is matched where the report is, and at its own gage.</b> A report filed more than <span data-m="cfg.link.lake_km">50</span> km from the lake it names (a city writing about a distant supply reservoir) is not linked through that lake: at that distance a namesake cannot be told from the lake that is meant. And a gage that only uses a lake to say where it is (<i>Virgin River above Lake Mead near Overton</i>, <i>Cove Creek near Lake Lure</i>) is not a match for a report about that lake: it records a tributary, not the lake or its outlet.</li>
       <li><b>Regulation.</b> Many reports concern regulated rivers, where flow at the gage reflects releases, and every gage reached through a lake or reservoir is one of them. The regulation class of each gage is a filter; reference gages are a small share.</li>
       <li><b>Percentiles need a record.</b> Gages with fewer than ten years of daily flow have no percentile and no flow level; their episodes are kept with the condition "no flow record".</li>
+      <li><b>The 7Q10 and 7Q2 are computed by RIFFLE.</b> They come from the daily record since <span data-y="cfg.flow.start">1980</span> and are not the published USGS values, which use the whole record of each gage and are reviewed station by station. At a regulated gage they describe the regulated flow.</li>
       <li><b>Model skill.</b> The National Water Model does not represent dams and diversions, so its flow at a regulated gage is not expected to match: a steady release against a varying model gives a very low efficiency that says nothing about the model's hydrology. The efficiency on inverse flow is sensitive to the smallest flows of the window; read it with the bias and the two percentiles. Windows are short (months to a few years), so these numbers describe the episode, not the gage.</li>
-      <li><b>The filter is a dictionary, not a reader.</b> It misses reports that describe a river impact in unusual words and keeps some that mention a river in passing. Confidence and impact type are there to tighten it.</li>
+      <li><b>The filter is a keyword dictionary.</b> It misses reports that describe a river impact in unusual words and keeps some that mention a river in passing. Confidence and impact type are there to tighten it.</li>
     </ul>
   </div>
 
@@ -265,10 +278,11 @@ python 07_flow_metrics.py &amp;&amp; python 08_build_catalogue.py &amp;&amp; pyt
       Nebraska-Lincoln) in the Drought Impact Reporter; the U.S. Drought Monitor is produced jointly by the NDMC,
       NOAA and USDA. Streamflow is from the U.S. Geological Survey. The National Water Model retrospective is
       published by NOAA on the Registry of Open Data on AWS. Please cite those sources along with RIFFLE.
-      The design owes its three levels to TORRENT and its catalogue form to HANZE.
+      This dataset follows the procedure adopted by HANZE and TORRENT.
     </p>
-    <p><b>References for the skill measures.</b></p>
+    <p><b>References for the low-flow statistics and the skill measures.</b></p>
     <ul>
+      <li>Riggs, H. C. (1972). Low-flow investigations. <i>U.S. Geological Survey Techniques of Water-Resources Investigations</i>, Book 4, Chapter B1.</li>
       <li>Gupta, H. V., Kling, H., Yilmaz, K. K., and Martinez, G. F. (2009). Decomposition of the mean squared error and NSE performance criteria: implications for improving hydrological modelling. <i>Journal of Hydrology</i>, 377, 80-91.</li>
       <li>Pushpalatha, R., Perrin, C., Le Moine, N., and Andr&eacute;assian, V. (2012). A review of efficiency criteria suitable for evaluating low-flow simulations. <i>Journal of Hydrology</i>, 420-421, 171-182.</li>
       <li>Garcia, F., Folton, N., and Oudin, L. (2017). Which objective function to calibrate rainfall-runoff models for low-flow index simulations? <i>Hydrological Sciences Journal</i>, 62, 1149-1166.</li>

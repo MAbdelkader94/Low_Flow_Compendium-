@@ -6,6 +6,8 @@
   --gold:#f2b705; --gold-d:#c79402; --red:#e05252; --blue:#5b8dd9; --green:#3f9e6a;
   /* chart series (validated as a pair on the panel surface) */
   --obs:#338ced; --nwm:#00a888;
+  /* 7Q2 and 7Q10 reference lines on the hydrograph: told apart by dash and by their label, not by hue alone */
+  --q2:#c9a0ff; --q10:#ff8fc0;
   /* drought classes: U.S. Drought Monitor convention, D4 lifted to stay visible on the dark surface */
   --d0:#ffff00; --d1:#fcd37f; --d2:#ffaa00; --d3:#e60000; --d4:#a31c1c; --dnone:#3a4353;
 }
@@ -261,6 +263,17 @@ details.grp .in label.f:first-child{margin-top:2px}
 .legend .ln.nwm{border-top:2px dashed var(--nwm)}
 .legend .zone{width:12px;height:10px;display:inline-block;border-radius:2px}
 .legend .tri{width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:8px solid var(--gold);display:inline-block}
+.legend .ln.q2{border-top:2px dashed var(--q2)}
+.legend .ln.q10{border-top:2px dotted var(--q10)}
+.legend .thr{display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px 6px;margin-left:6px}
+.legend .thr .lab{color:var(--dim);margin-right:2px}
+.tg{display:inline-flex;align-items:center;gap:6px;padding:2px 9px;border-radius:99px;border:1px solid var(--line2);
+  background:var(--panel);color:var(--muted);font:600 11.5px/1.5 "Segoe UI",sans-serif;cursor:pointer;white-space:nowrap}
+.tg:hover{border-color:var(--gold);color:var(--text)}
+.tg[aria-pressed="true"]{background:rgba(242,183,5,.16);border-color:var(--gold);color:var(--text)}
+.tg[aria-pressed="false"] span{opacity:.55}
+.tg:disabled{opacity:.45;cursor:not-allowed;border-color:var(--line2);color:var(--muted)}
+.tg:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
 .seg{display:flex;border:1px solid var(--line2);border-radius:6px;overflow:hidden;flex:none}
 .seg button{padding:4px 9px;background:var(--panel);border:0;color:var(--muted);font:600 11.8px "Segoe UI",sans-serif;cursor:pointer}
 .seg button.on{background:var(--gold);color:#161308}
@@ -276,6 +289,10 @@ details.grp .in label.f:first-child{margin-top:2px}
 .charttip .r b{color:var(--text);font-weight:700;margin-left:auto;padding-left:12px}
 .charttip .r i{width:12px;height:0;border-top:2px solid var(--obs);display:inline-block;flex:none}
 .charttip .r i.nwm{border-top:2px dashed var(--nwm)}
+.charttip .r i.z20,.charttip .r i.z5{border-top:0;height:9px;border-radius:2px;background:rgba(252,211,127,.45)}
+.charttip .r i.z5{background:rgba(230,0,0,.55)}
+.charttip .r i.q2{border-top:2px dashed var(--q2)}
+.charttip .r i.q10{border-top:2px dotted var(--q10)}
 .charttip .rp{margin-top:4px;padding-top:4px;border-top:1px solid var(--line);color:#e8d9a8;white-space:normal;max-width:280px;line-height:1.4}
 .tablewrap{position:absolute;inset:0 8px 6px 8px;overflow:auto;border:1px solid var(--line);border-radius:6px;background:var(--bg2)}
 .tablewrap table{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}

@@ -2,14 +2,16 @@
 
 For each gage: the 7-day mean flow, its day-of-year percentile against the reference period, the day-of-year
 thresholds (Q2, Q5, Q10, Q20, Q30, Q50 of the 7-day flow) and the low-flow spells (7-day flow below the
-day-of-year 20th percentile, pooled). When the NWM v3.0 retrospective has been extracted (idas/ scripts, files in
-data/nwm_retro_v3), the same metrics are computed for the model against the model's own climatology.
+day-of-year 20th percentile, pooled), and the 7Q10 and 7Q2 of the gage (annual minimum 7-day flow by climatic year,
+log-Pearson Type III). When the NWM v3.0 retrospective has been extracted (idas/ scripts, files in
+data/nwm_retro_v3), the percentile metrics are computed for the model against the model's own climatology.
 
 Outputs:
   data/flows/pct/<site>.parquet       date, q_cfs, pct7 [, nwm_cfs, nwm_pct7]
   data/interim/flow_thresholds.parquet   site_no, doy, q2 ... q50 (cfs)
   data/interim/flow_spells.parquet       site_no, start, end, days, days_below, min_pct
-  data/interim/flow_gage_stats.parquet   one row per gage: record used, reference label, zero-flow share, NWM availability
+  data/interim/flow_gage_stats.parquet   one row per gage: record used, reference label, zero-flow share, 7Q10 and 7Q2,
+                                         NWM availability
 """
 import sys
 from multiprocessing import Pool
@@ -44,6 +46,13 @@ def one(args):
              "first": q.first_valid_index(), "last": q.last_valid_index(), "reference": label, "reference_years": years,
              "zero_share": float((q == 0).mean()), "median_cfs": float(q.median()),
              "provisional_from": d.loc[d["flag"].astype(str).str.startswith("P"), "date"].min(), "nwm": False}
+    # annual low-flow statistics of the gage: 7Q10 and 7Q2 from the annual minimum 7-day flows
+    mins = fl.annual_min_nday(q, 7, F["nq_year_start_month"], F["nq_min_year_days"])
+    enough = len(mins) >= F["nq_min_years"]
+    stats.update({"nq_years": len(mins), "nq_first_year": int(mins.index.min()) if len(mins) else np.nan,
+                  "nq_last_year": int(mins.index.max()) if len(mins) else np.nan, "nq_zero_years": int((mins == 0).sum()),
+                  "q7q10_cfs": fl.lp3_low_flow(mins.values, 10) if enough else np.nan,
+                  "q7q2_cfs": fl.lp3_low_flow(mins.values, 2) if enough else np.nan})
     # National Water Model retrospective, when extracted
     nf = nwm_ingest.feature_file(feature)
     if nf is not None and nf.exists():
@@ -91,6 +100,8 @@ def main():
     log(stats["status"].value_counts().to_string())
     log("reference:", stats["reference"].value_counts(dropna=False).to_dict())
     log("with NWM retrospective:", int(stats["nwm"].fillna(False).sum()))
+    log("with 7Q10 and 7Q2:", int(stats["q7q10_cfs"].notna().sum()), "gages; 7Q10 is zero at", int((stats["q7q10_cfs"] == 0).sum()),
+        "and 7Q2 at", int((stats["q7q2_cfs"] == 0).sum()))
 
 
 if __name__ == "__main__":

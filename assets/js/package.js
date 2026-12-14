@@ -29,6 +29,7 @@ var RPack=(function(){
   var REG=["reference","minimal regulation evidence","moderately influenced","regulated"];
   var TIER=["","river and streamflow","lake and reservoir","groundwater"], CONF=["high","medium","low"];
   var FLOWREC=["none","yes","short record"];
+  var YESNO={"1":"yes","0":"no"};                  /* reached_7q2, reached_7q10: -1 (not testable) gives an empty cell */
   var EPOCH=Date.UTC(2000,0,1), DAY=864e5;
 
   function iso(d){ return (d===null||d===undefined)?"":new Date(EPOCH+d*DAY).toISOString().slice(0,10); }
@@ -83,12 +84,14 @@ var RPack=(function(){
       return [epId(g[gk.site],e[ek.d0]), g[gk.site], g[gk.name], g[gk.state], g[gk.lat], g[gk.lon], g[gk.km2], lab(REG,g[gk.reg]), g[gk.reach],
               iso(e[ek.d0]), iso(e[ek.d1]), L.length/2, c.nm[j], lab(LINK,c.best[j]), iso(e[ek.w0]), iso(e[ek.w1]),
               iso(e[ek.s0]), iso(e[ek.s1]), e[ek.sdays], e[ek.p0], e[ek.pmin], lab(LEVEL,e[ek.flow]),
+              e[ek.q7], g[gk.q2], g[gk.q10], YESNO[e[ek.r2]]||"", YESNO[e[ek.r10]]||"",
               lab(USDM,e[ek.u0]), lab(USDM,e[ek.upeak]), e[ek.dsci]<0?"":e[ek.dsci], COND[e[ek.cond]], e[ek.cov], e[ek.retro],
               n?n[0]:"", n?lab(LEVEL,n[1]):"", (n&&n.length>5)?n[5]:"", n?n[2]:"", n?n[3]:"", ids.join(";"), cls.join(";")];
     });
     zip.file(root+"episodes.csv",csv(["episode_id","site_no","station_name","state","lat","lon","drainage_km2","regulation","nwm_feature_id",
       "first_report","last_report","n_reports","n_reports_matching_filters","best_link_class","window_start","window_end",
       "lowflow_spell_start","lowflow_spell_end","days_below_p20","pct7_at_first_report","pct7_min","flow_level",
+      "q7_min_cfs","q7q2_cfs","q7q10_cfs","reached_7q2","reached_7q10",
       "usdm_at_first_report","usdm_peak","dsci_peak","condition","usgs_coverage_pct","nwm_retro_coverage_pct",
       "nwm_pct7_min","nwm_flow_level","nwm_kge","nwm_kge_inverse_flow","nwm_bias_pct","impact_ids","link_classes"],erows));
 
@@ -105,10 +108,10 @@ var RPack=(function(){
 
     /* gages */
     zip.file(root+"gages.csv",csv(["site_no","station_name","state","lat","lon","drainage_km2","regulation","record_years","nwm_feature_id","huc8",
-      "usgs_daily_record","nwm_retro_extracted","n_episodes_selected","timeseries_in_package"],
+      "usgs_daily_record","q7q2_cfs","q7q10_cfs","nq_years","nwm_retro_extracted","n_episodes_selected","timeseries_in_package"],
       gageOrder.map(function(gi){ var g=G[gi];
         return [g[gk.site],g[gk.name],g[gk.state],g[gk.lat],g[gk.lon],g[gk.km2],lab(REG,g[gk.reg]),g[gk.years],g[gk.reach],g[gk.huc8],
-                FLOWREC[g[gk.flow]],g[gk.nwm]?"yes":"no",gageSeen[gi].n,seriesSet[gi]?"yes":"no"]; })));
+                FLOWREC[g[gk.flow]],g[gk.q2],g[gk.q10],g[gk.nqy],g[gk.nwm]?"yes":"no",gageSeen[gi].n,seriesSet[gi]?"yes":"no"]; })));
 
     /* Level 1: reports, with their text */
     var chunks={}; impOrder.forEach(function(i){ chunks[Math.floor(i/100)]=1; });
@@ -171,11 +174,13 @@ var RPack=(function(){
     L.push("FILES");
     L.push("  episodes.csv    Level 3. One row per basin episode: a gage and a cluster of linked reports (gap of "+M.cfg.episode.gap_days+" days or less).");
     L.push("                  episode_id is <USGS site>-<date of the first report>.");
+    L.push("                  q7_min_cfs is the lowest 7-day mean flow between 30 days before the first report and the last report;");
+    L.push("                  reached_7q2 and reached_7q10 say whether it is at or below the 7Q2 and the 7Q10 of the gage (empty: not testable).");
     L.push("                  nwm_kge and nwm_kge_inverse_flow are the Kling-Gupta efficiency of the NWM v3.0 daily flow against USGS over");
     L.push("                  the data window: on the flow itself, and on inverse flow, 1/(Q + 1% of the mean observed flow), which weighs the low flows.");
     L.push("  links.csv       Level 2. One row per report and gage, with the class of evidence behind the link (A strongest, F weakest).");
     L.push("  reports.csv     Level 1. The impact reports, with their text, sectors, impact types, counties and cities.");
-    L.push("  gages.csv       The gages of the selection.");
+    L.push("  gages.csv       The gages of the selection, with their 7Q2 and 7Q10 (q7q2_cfs, q7q10_cfs) and the climatic years behind them (nq_years).");
     L.push("  selection.json  The filters, machine readable.");
     if(kind==="full"){
       L.push("  timeseries/<site>.csv   Daily flow at "+nS+" gages, for the data windows of the selected episodes"+(failed?" ("+failed+" could not be read)":"")+".");
@@ -194,6 +199,9 @@ var RPack=(function(){
     L.push("  Percentiles     7-day mean flow against the same days of the year (plus and minus "+M.cfg.flow.doy_window+" days), reference "+M.cfg.flow.basis[0].slice(0,4)+" to "+M.cfg.flow.basis[1].slice(0,4)+".");
     L.push("  Low-flow spell  days with the 7-day flow below the "+M.cfg.flow.spell_threshold_pct+"th percentile, gaps of "+M.cfg.flow.spell_pool_days+" days or less pooled.");
     L.push("  Condition       low flow = 7-day flow at or below the 20th percentile around the reports; drought = basin at D1 or worse.");
+    L.push("  7Q2, 7Q10       lowest 7-day mean flow expected once in 2 and once in 10 years: one value per gage, for the whole year. From the annual");
+    L.push("                  minimum 7-day flows of the climatic years (1 April to 31 March) since "+M.cfg.flow.start.slice(0,4)+", log-Pearson Type III, at least "+M.cfg.flow.nq_min_years+" complete years.");
+    L.push("                  Computed by RIFFLE from that record; not the published USGS values. A statistic of zero is not tested.");
     L.push("  NWM v3.0        retrospective run, "+M.nwm.retro_start+" to "+M.nwm.retro_end+". nwm_retro_coverage_pct is the share of the data window inside it.");
     L.push("");
     L.push("READ THIS BEFORE USING THE LINKS");
